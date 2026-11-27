@@ -131,7 +131,7 @@ local nativeCandidates(kb, color) =
 // 独立英文模式：保留原生 Shift 定义，只替换布局中的 Shift 引用。
 local mode = 'programmer_english';
 local trigger = { rimeOption: mode };
-local alphabet = std.stringChars('abcdefghijklmnopqrstuvwxyz');
+local alphabet = { [c]: true for c in std.stringChars('abcdefghijklmnopqrstuvwxyz') };
 
 local rewriteLayout(x, shiftMap) =
   local t = std.type(x);
@@ -169,32 +169,31 @@ local modeForeground(label, color) = {
 
 local modeStyles = [
   {
-    styleName: 'programmerChineseForeground',
-    conditionKey: 'rime$' + mode,
-    conditionValue: false,
-  },
-  {
     styleName: 'programmerEnglishForeground',
     conditionKey: 'rime$' + mode,
     conditionValue: true,
   },
+  {
+    styleName: 'programmerChineseForeground',
+    conditionKey: 'rime$' + mode,
+    conditionValue: false,
+  },
 ];
 
-local programmerEnglish(kb, keys, color, blue) =
+local programmerEnglish(kb, info, color, blue) =
   if !std.objectHas(kb, 'keyboardLayout') then kb
   else
-    local shifts = [k for k in keys if get(kb[k], 'action') == 'shift'];
+    local shifts = info.shifts;
     if std.length(shifts) == 0 then kb
     else
-      local shiftMap = { [k]: 'programmerEnglishButton_' + k for k in shifts };
-      local letters = [
-        k for k in keys
-        if std.member(alphabet, get(get(kb[k], 'action'), 'character'))
-      ];
+      local shiftMap = info.shiftMap;
+      local letters = info.letters;
       kb + {
-        keyboardLayout: rewriteLayout(kb.keyboardLayout, shiftMap),
+        keyboardLayout: info.layout,
+        // 中文态固定显示，避免 iOS 首次加载时 RIME 未就绪导致 Option Label 为空。
+        // 英文态保留 Android 已验证的动态标签，颜色仍由条件和通知切换。
         programmerChineseForeground: modeForeground('中', color),
-        programmerEnglishForeground: modeForeground('En', blue),
+        programmerEnglishForeground: modeForeground('rimeOptionLabel$programmer_english', blue),
       }
       + {
         [shiftMap[k]]:
@@ -207,13 +206,15 @@ local programmerEnglish(kb, keys, color, blue) =
             type: 'button',
             action: trigger,
             foregroundStyle: modeStyles,
-            notification: shiftMap[k] + 'Notification',
+            // 与彩虹 asciiMode 按钮一致：数组内只绑定英文状态通知。
+            notification: [shiftMap[k] + 'Notification'],
           }
         for k in shifts
       }
       + {
         [shiftMap[k] + 'Notification']:
-          note(kb[k], 'programmerEnglishForeground') + { action: trigger }
+          // 通知只更新样式，动作继承按钮，不在通知里重复声明。
+          note(kb[k], 'programmerEnglishForeground')
         for k in shifts
       }
       + {
@@ -260,6 +261,24 @@ local sourceName = {
 local names = std.objectFields(keyboards);
 local baseNames = ['pinyinPortrait', 'pinyinLandscape', 'iPadPinyinPortrait', 'iPadPinyinLandscape'];
 
+// 布局、动作和按键名称与配色无关，深浅两套产物共用一次分析结果。
+local keyboardKeys = { [n]: keyNames(keyboards[n]) for n in names };
+local modeInfo = {
+  [n]:
+    local kb = keyboards[n];
+    local keys = keyboardKeys[n];
+    local shifts = [k for k in keys if get(kb[k], 'action') == 'shift'];
+    local shiftMap = { [k]: 'programmerEnglishButton_' + k for k in shifts };
+    {
+      shifts: shifts,
+      shiftMap: shiftMap,
+      letters: [k for k in keys
+        if std.objectHas(alphabet, get(get(kb[k], 'action'), 'character', ''))],
+      layout: rewriteLayout(kb.keyboardLayout, shiftMap),
+    }
+  for n in baseNames
+};
+
 // 每个主题只 resolve/prune 一次；中间结果始终为对象，不再反复解析 JSON。
 local compileTheme(isDark) =
   local color = if isDark then '#FFFFFF' else '#000000';
@@ -267,7 +286,7 @@ local compileTheme(isDark) =
   local prepared = {
     [n]:
       local kb = removeShadow(Style.prune(Style.resolve(keyboards[n], isDark)));
-      { keyboard: kb, keys: keyNames(kb) }
+      { keyboard: kb, keys: keyboardKeys[n] }
     for n in names
   };
   local backgrounds = {
@@ -279,7 +298,7 @@ local compileTheme(isDark) =
       local p = prepared[n];
       local kb = nativeCandidates(unifyButtons(p.keyboard, p.keys, backgrounds[sourceName[n]]), color);
       local final = if std.member(baseNames, n)
-                    then programmerEnglish(kb, p.keys, color, blue)
+                    then programmerEnglish(kb, modeInfo[n], color, blue)
                     else kb;
       std.toString(SecurityTerminal.apply(final, isDark))
     for n in names

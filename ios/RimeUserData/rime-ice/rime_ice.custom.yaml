@@ -33,6 +33,8 @@ patch:
   "switches/+":
     - name: programmer_english
       reset: 0
+      # 声明可枚举的状态标签，供客户端识别完整的自定义开关。
+      states: ["中", "En"]
 
   # 优先处理英文模式下的字母输入，保留大小写，并处理 Escape 清空等操作。
   # @before 0：插入现有列表首项之前；*模块*成员：加载 Lua 模块中的对应组件。
