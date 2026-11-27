@@ -95,10 +95,10 @@ local backspaceName = 'verticalBackspaceButtonStyle';
       [lastRowName]: { size: { height: 45 } },
     },
     iconButton(menuButtonName, 'command', { shortcut: '#keyboardMenu' }, null, { width: 44 }),
-    iconButton(dismissButtonName, 'chevron.down', 'dismissKeyboard', null, { width: 44 }, {
+    iconButton(dismissButtonName, { ios: 'keyboard.chevron.compact.down', android: 'keyboard_hide' }, 'dismissKeyboard', null, { width: 44 }, {
       fontSize: 18, fontWeight: 'medium', center: { x: 0.5, y: 0.5 },
     }),
-    iconButton(expandName, 'chevron.forward', { shortcut: '#candidatesBarStateToggle' }, null, { width: 44 }, {
+    iconButton(expandName, 'chevron.down', { shortcut: '#candidatesBarStateToggle' }, null, { width: 44 }, {
       fontSize: 18, fontWeight: 'medium', center: { x: 0.5, y: 0.5 },
     }),
     iconButton(pageUpName, 'chevron.up', { shortcut: '#verticalCandidatesPageUp' }, Theme.systemBackgroundName),
