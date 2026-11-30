@@ -36,9 +36,9 @@ patch:
       # 声明可枚举的状态标签，供客户端识别完整的自定义开关。
       states: ["中", "En"]
 
-  # 优先处理英文模式下的字母输入，保留大小写，并处理 Escape 清空等操作。
-  # @before 0：插入现有列表首项之前；*模块*成员：加载 Lua 模块中的对应组件。
-  "engine/processors/@before 0": lua_processor@*programmer_english*processor
+  # 独立 Esc 处理器置前，英文处理器随后；保留官方处理器。
+  "engine/processors/@before 0": lua_processor@*clear_composition
+  "engine/processors/@before 1": lua_processor@*programmer_english*processor
 
   # /+：追加到原有列表。初始化时设置 security_terminal_ready，供皮肤显示就绪状态。
   # 该处理器不拦截按键；皮肤中的加密文字仅为装饰，不代表实际加密。

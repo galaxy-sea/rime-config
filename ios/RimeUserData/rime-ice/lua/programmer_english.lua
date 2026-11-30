@@ -54,11 +54,6 @@ function M.processor.func(key, env)
     return 2
   end
 
-  if key:repr() == 'Escape' then
-    ctx:clear()
-    return 1
-  end
-
   local code = key.keycode
 
   -- 保留输入的真实大小写

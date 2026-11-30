@@ -22,14 +22,9 @@ end
 local function find_boundary(raw, start, finish)
   -- 跳过当前候选的第一个字母
   local pos = raw:find("g", start + 2, true)
+  if not pos then return nil end
 
-  if not pos then
-    return nil
-  end
-
-  -- Lua 下标转成 Rime 编码位置
   local boundary = pos - 1
-
   if boundary > start and boundary < finish then
     return boundary
   end
@@ -61,8 +56,7 @@ function M.func(input, env)
           -- 仍从被包装候选读取文本，不能仅修改外层范围。
           local kind = cand:get_dynamic_type()
           if kind == "Phrase" or kind == "Simple" then
-            -- 原 preedit 可能仍包含被保留的 g；若不截短，尾部原始输入
-            -- 再显示一次 g 时就会看到 gg。必须与 [start, boundary) 一致。
+            -- preedit 与截短后的范围同步，避免剩余 g 重复显示。
             cand.preedit = raw:sub(start + 1, boundary)
             cand._end = boundary
           end
