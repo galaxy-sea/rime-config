@@ -14,6 +14,7 @@ M.processor = {}
 function M.processor.init(env)
   local ctx = env.engine.context
   env.had_input = false
+  env.last_mode = ctx:get_option(MODE)
 
   -- 保持与原生中英文切换兼容
   env.option_conn =
@@ -24,24 +25,30 @@ function M.processor.init(env)
         -- 先清掉双击检测，避免主动退出被误认成第二次点击并重新锁定。
         env.english_tap_time = nil
         env.return_to_chinese = false
+        env.last_mode = false
         if c:get_option(MODE) then c:set_option(MODE, false) end
         if c:get_option(LOCK) then c:set_option(LOCK, false) end
         return
       end
       if name == MODE then
+        local value = c:get_option(MODE)
+        local changed = value ~= env.last_mode
+        env.last_mode = value
         local now = rime_api.get_time_ms()
-        if not c:get_option(MODE) and not c:get_option(LOCK)
+        if changed and not c:get_option(LOCK)
           and env.english_tap_time and now - env.english_tap_time <= 350 then
           env.english_tap_time = nil
           env.return_to_chinese = false
           env.promoting_lock = true
           c:set_option(LOCK, true)
           c:set_option(MODE, true)
+          env.last_mode = true
           env.promoting_lock = false
           return
         end
-        env.english_tap_time = c:get_option(MODE) and now or nil
-      elseif name == 'ascii_mode' then
+        -- 两个方向的点击都能作为双击第一下，支持从普通 En 双击锁定。
+        env.english_tap_time = changed and now or nil
+      elseif name == 'ascii_mode' or name == LOCK then
         env.english_tap_time = nil
       end
 
@@ -78,6 +85,7 @@ function M.processor.init(env)
   env.update_conn = ctx.update_notifier:connect(function(c)
     if env.return_to_chinese and not c:is_composing() then
       env.return_to_chinese = false
+      env.last_mode = false
       c:set_option(MODE, false)
     end
   end)

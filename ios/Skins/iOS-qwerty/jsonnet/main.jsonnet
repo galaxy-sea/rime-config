@@ -210,24 +210,11 @@ local programmerEnglish(kb, info, color, blue) =
             if std.objectHas(btn, field)
           } + {
             type: 'button',
-            // 原 Shift 的可视区域靠左；模式键改为相对整颗按键居中。
-            [if std.objectHas(btn, 'bounds') then 'bounds']: btn.bounds + { alignment: 'center' },
+            // 保留原边缘键的可视区域，与数字页 #+= 键对齐；文字在键帽内居中。
             action: trigger,
             foregroundStyle: modeStyles,
-            // 两种事件均重算同一组条件前景，恢复默认时也使用相同条件。
-            notification: [shiftMap[k] + 'Notification', shiftMap[k] + 'LockNotification'],
+            // 仅由条件前景选择状态，避免通知替换前景后进入不同的布局恢复路径。
           }
-        for k in shifts
-      }
-      + {
-        [shiftMap[k] + 'Notification']:
-          // 通知只更新样式，动作继承按钮，不在通知里重复声明。
-          note(kb[k], modeStyles)
-        for k in shifts
-      }
-      + {
-        [shiftMap[k] + 'LockNotification']:
-          note(kb[k], modeStyles) + { rimeOptionName: 'programmer_english_locked' }
         for k in shifts
       }
       + {
