@@ -1,4 +1,11 @@
 #!/usr/bin/env bash
+# 兼容用户通过 sh 调用；数组和进程替换必须交给 Bash 解析。
+if [ -z "${BASH_VERSION:-}" ]; then
+    exec bash "$0" "$@"
+fi
+case ":${SHELLOPTS:-}:" in
+    *:posix:*) exec bash "$0" "$@" ;;
+esac
 # 有 root 直接覆盖元书目录，无 root 上传到下载目录等待导入。
 set -Eeuo pipefail
 trap 'status=$?; printf "上传失败：%s 第 %s 行执行出错（退出码 %s）。\n" "${0##*/}" "$LINENO" "$status" >&2' ERR
