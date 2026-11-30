@@ -35,6 +35,11 @@ function M.processor.init(env)
         local changed = value ~= env.last_mode
         env.last_mode = value
         local now = rime_api.get_time_ms()
+        -- 临时排查 En 按钮：不记录输入，仅确认第二次点击及时间窗口。
+        log.info('[EnglishModeTap] mode=' .. tostring(value)
+          .. ' changed=' .. tostring(changed)
+          .. ' locked=' .. tostring(c:get_option(LOCK))
+          .. ' interval_ms=' .. tostring(env.english_tap_time and (now - env.english_tap_time) or -1))
         if changed and not c:get_option(LOCK)
           and env.english_tap_time and now - env.english_tap_time <= 350 then
           env.english_tap_time = nil
@@ -43,6 +48,7 @@ function M.processor.init(env)
           c:set_option(LOCK, true)
           c:set_option(MODE, true)
           env.last_mode = true
+          log.info('[EnglishModeTap] persistent English enabled')
           env.promoting_lock = false
           return
         end

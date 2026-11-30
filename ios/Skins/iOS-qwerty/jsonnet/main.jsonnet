@@ -136,14 +136,19 @@ local mode = 'programmer_english';
 local trigger = { rimeOption: mode };
 local alphabet = { [c]: true for c in std.stringChars('abcdefghijklmnopqrstuvwxyz') };
 
-local rewriteLayout(x, shiftMap) =
+local rewriteLayout(x, shiftMap, gaps={}) =
   local t = std.type(x);
-  if t == 'array' then std.map(function(v) rewriteLayout(v, shiftMap), x)
+  if t == 'array' then std.flattenArrays([
+    [rewriteLayout(v, shiftMap, gaps)]
+    + (if std.type(get(v, 'Cell')) == 'string' && std.objectHas(gaps, v.Cell)
+       then [{ Cell: gaps[v.Cell] }] else [])
+    for v in x
+  ])
   else if t == 'object' then {
     [k]:
       if k == 'Cell' && std.type(x[k]) == 'string' && std.objectHas(shiftMap, x[k])
       then shiftMap[x[k]]
-      else rewriteLayout(x[k], shiftMap)
+      else rewriteLayout(x[k], shiftMap, gaps)
     for k in std.objectFields(x)
   }
   else x;
@@ -172,11 +177,6 @@ local modeForeground(label, color) = {
 };
 
 local modeStyles = [
-  {
-    styleName: 'programmerEnglishForeground',
-    conditionKey: 'rime$programmer_english_locked',
-    conditionValue: true,
-  },
   {
     styleName: 'programmerTemporaryEnglishForeground',
     conditionKey: 'rime$' + mode,
@@ -209,30 +209,40 @@ local programmerEnglish(kb, info, color, blue) =
           local btn = kb[k];
           {
             [field]: btn[field]
-            for field in ['size', 'bounds', 'backgroundStyle', 'animation']
+            for field in ['size', 'backgroundStyle', 'animation']
             if std.objectHas(btn, field)
           } + {
             type: 'button',
-            // 保留原边缘键的可视区域，与数字页 #+= 键对齐；文字在键帽内居中。
+            // 将 bounds 的可视宽度落实为布局宽度，初始与通知前景共用实际区域。
+            [if std.objectHas(info.widths, k) then 'size']: { width: { percentage: info.widths[k] } },
             action: trigger,
             foregroundStyle: modeStyles,
-            // iPad 左右键都订阅共享状态，不能仅依赖被点击按钮自身的重绘。
-            [if std.length(shifts) > 1 then 'notification']: [
-              shiftMap[k] + 'ModeNotification',
-              shiftMap[k] + 'LockNotification',
-            ],
+            // 蓝色仅由常驻状态通知控制，失配后恢复普通中/En 条件前景。
+            notification: [shiftMap[k] + 'LockNotification', shiftMap[k] + 'ModeNotification'],
           }
         for k in shifts
       }
       + {
-        [shiftMap[k] + 'ModeNotification']: note(kb[k], modeStyles)
-        for k in shifts if std.length(shifts) > 1
+        [info.gaps[k]]: {
+          type: 'button',
+          size: { width: { percentage: info.gapWidths[k] } },
+          backgroundStyle: 'programmerModeGapBackground',
+        }
+        for k in std.objectFields(info.gaps)
+      }
+      + { programmerModeGapBackground: { buttonStyleType: 'geometry', normalColor: '#00000000' } }
+      + {
+        [shiftMap[k] + 'ModeNotification']: note(kb[k], [
+          { styleName: 'programmerEnglishForeground', conditionKey: 'rime$programmer_english_locked', conditionValue: true },
+          { styleName: 'programmerTemporaryEnglishForeground', conditionKey: 'rime$programmer_english_locked', conditionValue: false },
+        ])
+        for k in shifts
       }
       + {
-        [shiftMap[k] + 'LockNotification']: note(kb[k], modeStyles) + {
+        [shiftMap[k] + 'LockNotification']: note(kb[k], 'programmerEnglishForeground') + {
           rimeOptionName: 'programmer_english_locked',
         }
-        for k in shifts if std.length(shifts) > 1
+        for k in shifts
       }
       + {
         [k]: kb[k] + { notification: appendNote(kb[k], k + 'ProgrammerEnglishNotification') }
@@ -280,18 +290,27 @@ local baseNames = ['pinyinPortrait', 'pinyinLandscape', 'iPadPinyinPortrait', 'i
 
 // 布局、动作和按键名称与配色无关，深浅两套产物共用一次分析结果。
 local keyboardKeys = { [n]: keyNames(keyboards[n]) for n in names };
+local ratio(v) =
+  local parts = std.split(v, '/');
+  std.parseJson(parts[0]) / std.parseJson(parts[1]);
 local modeInfo = {
   [n]:
     local kb = keyboards[n];
     local keys = keyboardKeys[n];
     local shifts = [k for k in keys if get(kb[k], 'action') == 'shift'];
     local shiftMap = { [k]: 'programmerEnglishButton_' + k for k in shifts };
+    // iPhone 左边缘 Shift 原来用 bounds 缩窄并靠左；用透明占位保留原间距。
+    local bounded = [k for k in shifts if std.objectHas(kb[k], 'bounds')];
+    local gaps = { [k]: shiftMap[k] + 'Gap' for k in bounded };
     {
       shifts: shifts,
       shiftMap: shiftMap,
+      gaps: gaps,
+      widths: { [k]: ratio(kb[k].size.width) * ratio(kb[k].bounds.width) for k in bounded },
+      gapWidths: { [k]: ratio(kb[k].size.width) * (1 - ratio(kb[k].bounds.width)) for k in bounded },
       letters: [k for k in keys
         if std.objectHas(alphabet, get(get(kb[k], 'action'), 'character', ''))],
-      layout: rewriteLayout(kb.keyboardLayout, shiftMap),
+      layout: rewriteLayout(kb.keyboardLayout, shiftMap, gaps),
     }
   for n in baseNames
 };

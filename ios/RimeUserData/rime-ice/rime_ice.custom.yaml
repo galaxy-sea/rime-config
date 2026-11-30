@@ -38,6 +38,8 @@ patch:
     # 双击中英按钮锁定英文；单击退出英文时同时解除锁定。
     - name: programmer_english_locked
       reset: 0
+      # 与英文开关一样声明完整状态，供客户端枚举并更新常驻状态通知。
+      states: ["临时英文", "常驻英文"]
     # 切换数字键盘前触发退出英文，布尔值仅作为命令触发器。
     - name: programmer_english_exit
       reset: 0
