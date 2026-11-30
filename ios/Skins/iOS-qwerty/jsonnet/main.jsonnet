@@ -3,6 +3,7 @@ local SecurityTerminal = import 'Components/SecurityTerminal.libsonnet';
 local Style = import 'Components/Style.libsonnet';
 local Split = import 'Components/Split.libsonnet';
 local iPadNumeric = import 'Keyboards/iPadNumeric.libsonnet';
+local iPadSymbolic = import 'Keyboards/iPadSymbolic.libsonnet';
 local iPadPinyin = import 'Keyboards/iPadPinyin.libsonnet';
 local iPhoneNumeric = import 'Keyboards/iPhoneNumeric.libsonnet';
 local iPhonePinyin = import 'Keyboards/iPhonePinyin.libsonnet';
@@ -258,7 +259,7 @@ local programmerEnglish(kb, info, color, blue) =
         for k in letters
       };
 
-// 10 种布局及对应的拼音背景来源。
+// 12 种布局及对应的拼音背景来源。
 local keyboards = {
   pinyinPortrait: iPhonePinyin.new(isPortrait=true),
   pinyinLandscape: iPhonePinyin.new(isPortrait=false),
@@ -270,6 +271,8 @@ local keyboards = {
   iPadPinyinLandscape: iPadPinyin.new(isPortrait=false),
   iPadNumericPortrait: iPadNumeric.new(isPortrait=true),
   iPadNumericLandscape: iPadNumeric.new(isPortrait=false),
+  iPadSymbolicPortrait: iPadSymbolic.new(isPortrait=true),
+  iPadSymbolicLandscape: iPadSymbolic.new(isPortrait=false),
 };
 
 local sourceName = {
@@ -281,8 +284,10 @@ local sourceName = {
   symbolicLandscape: 'pinyinLandscape',
   iPadPinyinPortrait: 'iPadPinyinPortrait',
   iPadNumericPortrait: 'iPadPinyinPortrait',
+  iPadSymbolicPortrait: 'iPadPinyinPortrait',
   iPadPinyinLandscape: 'iPadPinyinLandscape',
   iPadNumericLandscape: 'iPadPinyinLandscape',
+  iPadSymbolicLandscape: 'iPadPinyinLandscape',
 };
 
 local names = std.objectFields(keyboards);
@@ -354,7 +359,7 @@ local config = {
   },
   symbolic: {
     phone: { portrait: 'symbolicPortrait', landscape: 'symbolicLandscape' },
-    pad: { portrait: 'iPadPinyinPortrait', landscape: 'iPadPinyinLandscape', floating: 'symbolicPortrait' },
+    pad: { portrait: 'iPadSymbolicPortrait', landscape: 'iPadSymbolicLandscape', floating: 'symbolicPortrait' },
   },
 };
 

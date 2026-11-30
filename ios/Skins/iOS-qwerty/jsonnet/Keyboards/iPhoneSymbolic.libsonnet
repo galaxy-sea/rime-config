@@ -32,7 +32,7 @@ local rowTwo = [
   ['tildeButton', {}],
   ['leftBookTitleMarkButton', pairLeftOffset],
   ['rightBookTitleMarkButton', pairRightOffset],
-  ['graveButton', {}],
+  ['dollarButton', {}],
   ['ampersandButton', {}],
   ['middleDotButton', {}],
 ];
@@ -40,12 +40,21 @@ local rowTwo = [
 local rowThree = [
   ['ellipsisButton', {}],
   ['commaButton', {}],
-  ['periodButton', {}],
+  ['faceButton', {}],
   ['questionMarkEnButton', {}],
   ['exclamationMarkButton', {}],
   ['leftSingleQuoteButton', {}],
-  ['rightSingleQuoteButton', {}],
 ];
+
+// iPhone 原生符号页字符；表情键目前直接输入 ^_^。
+local pageKeys = Keys + {
+  faceButton: { text: '^_^', action: { symbol: '^_^' } },
+  verticalBarButton: { action: { symbol: '｜' } },
+  tildeButton: { action: { symbol: '～' } },
+  commaButton: { action: { symbol: '，' } },
+  questionMarkEnButton: { action: { symbol: '？' } },
+  exclamationMarkButton: { action: { symbol: '！' } },
+};
 
 local names(table) = [entry[0] for entry in table];
 
@@ -63,7 +72,7 @@ local keyboardLayout = [
     local hint = { size: metrics.hint.iPhoneSize };
 
     local key(entry, extraWidth) = Button.alphabetic(
-      entry[0], Keys[entry[0]] + entry[1] + extraWidth, insets, hint
+      entry[0], pageKeys[entry[0]] + entry[1] + extraWidth, insets, hint
     );
 
     Style.merge([
@@ -78,11 +87,12 @@ local keyboardLayout = [
 
       Style.merge([
         key(entry, Widths.iPhone.unit)
-        for entry in rowOne + rowTwo[1:9] + rowThree
+        for entry in rowOne + rowTwo[1:9]
       ]),
 
       key(rowTwo[0], Widths.iPhone.unit),
       key(rowTwo[9], Widths.iPhone.unit),
+      Style.merge([key(entry, { size: { width: '7/60' } }) for entry in rowThree]),
 
       Button.system('numericButton',
         Keys.numericButton + Widths.iPhone.sideLeft),

@@ -14,12 +14,20 @@ local rowOne = ['oneButton', 'twoButton', 'threeButton', 'fourButton', 'fiveButt
                 'sixButton', 'sevenButton', 'eightButton', 'nineButton', 'zeroButton'];
 
 local rowTwo = ['hyphenButton', 'forwardSlashButton', 'colonButton', 'semicolonButton',
-                'leftParenthesisButton', 'rightParenthesisButton', 'dollarButton', 'atButton',
+                'leftParenthesisButton', 'rightParenthesisButton', 'rmbButton', 'atButton',
                 'leftCurlyQuoteButton', 'rightCurlyQuoteButton'];
 
 local rowThreeCjk = ['chinesePeriodButton', 'chineseCommaButton', 'ideographicCommaButton'];
-local rowThreeAscii = ['hashButton', 'questionMarkEnButton', 'exclamationMarkButton', 'periodButton'];
+local rowThreeAscii = ['questionMarkEnButton', 'exclamationMarkButton', 'periodButton'];
 local rowThree = rowThreeCjk + rowThreeAscii;
+
+// iPhone 原生数字页字符；只覆盖本页，不改变其他键盘。
+local pageKeys = Keys + {
+  colonButton: { action: { symbol: '：' } },
+  semicolonButton: { action: { symbol: '；' } },
+  questionMarkEnButton: { action: { symbol: '？' } },
+  exclamationMarkButton: { action: { symbol: '！' } },
+};
 
 local keyboardLayout = [
   Layout.row(rowOne),
@@ -36,7 +44,7 @@ local keyboardLayout = [
 
     local key(name, extraWidth) =
       local offset = if std.count(rowThreeCjk, name) > 0 then cjkPunctuationOffset else {};
-      Button.alphabetic(name, Keys[name] + offset + extraWidth, insets, hint);
+      Button.alphabetic(name, pageKeys[name] + offset + extraWidth, insets, hint);
 
     Style.merge([
       Preedit.new(),
@@ -62,7 +70,8 @@ local keyboardLayout = [
 
       Button.system('symbolicButton',
         Keys.symbolicButton + Widths.iPhone.sideLeft),
-      Style.merge([key(name, Widths.iPhone.unit) for name in rowThree]),
+      // 原生第三行：两侧各 15%，中间六键平分剩余 70%。
+      Style.merge([key(name, { size: { width: '7/60' } }) for name in rowThree]),
       Button.system('backspaceButton',
         Keys.backspaceButton + Widths.iPhone.sideRight),
 
