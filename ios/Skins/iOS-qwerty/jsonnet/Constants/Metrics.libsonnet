@@ -22,6 +22,9 @@ local fonts = import 'Fonts.libsonnet';
     iPad: { portrait: 311, landscape: 414 },  // 64 * 4 + 55 / 86 * 4 + 70
   },
 
+  // mini 6 四行拼音页高度（不含预编辑和候选栏）。
+  iPadCompactKeyboardHeight: { portrait: 256, landscape: 344 },
+
   // iPad 第一行（数字行）的高度
   iPadFirstRowHeight: { portrait: 55, landscape: 70 },
 

@@ -87,6 +87,10 @@ if [[ "$COUNT" -eq 0 ]]; then
     exit 1
 fi
 
+for ((i = 0; i < COUNT; i++)); do
+    printf '目标设备：%s\n' "${NAMES[$i]}"
+done
+
 :
 bash "$ROOT/scripts/lib/phrase-crypt.sh" > /dev/null
 
@@ -207,7 +211,7 @@ for ((i = 0; i < COUNT; i++)); do
     cat "$STAGE/device-$i.log"
     if [[ "$device_ok" -eq 1 ]]; then
         SUCCESS=$((SUCCESS + 1))
-        :
+        printf '部署成功：%s\n' "${NAMES[$i]}"
     else
         FAILED=$((FAILED + 1))
         echo "部署失败：${NAMES[$i]}"

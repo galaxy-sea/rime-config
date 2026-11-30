@@ -1,6 +1,7 @@
 // 元书「极简」皮肤：在对象层完成所有修改，再一次性输出文件。
 local SecurityTerminal = import 'Components/SecurityTerminal.libsonnet';
 local Style = import 'Components/Style.libsonnet';
+local Split = import 'Components/Split.libsonnet';
 local iPadNumeric = import 'Keyboards/iPadNumeric.libsonnet';
 local iPadPinyin = import 'Keyboards/iPadPinyin.libsonnet';
 local iPhoneNumeric = import 'Keyboards/iPhoneNumeric.libsonnet';
@@ -59,6 +60,8 @@ local letterBackground(kb, keys) =
 local protected(k, v) =
   local action = get(v, 'action');
   std.member(['enter', 'space'], action)
+  // 布局占位不是按键，保留透明背景，避免 A 行缩进被画成空白键帽。
+  || (action == null && get(v, 'foregroundStyle') == null)
   || (action == null && std.member([
     'enterbutton', 'returnbutton', 'spacebutton', 'spacebar',
   ], std.asciiLower(k)))
@@ -213,9 +216,23 @@ local programmerEnglish(kb, info, color, blue) =
             // 保留原边缘键的可视区域，与数字页 #+= 键对齐；文字在键帽内居中。
             action: trigger,
             foregroundStyle: modeStyles,
-            // 仅由条件前景选择状态，避免通知替换前景后进入不同的布局恢复路径。
+            // iPad 左右键都订阅共享状态，不能仅依赖被点击按钮自身的重绘。
+            [if std.length(shifts) > 1 then 'notification']: [
+              shiftMap[k] + 'ModeNotification',
+              shiftMap[k] + 'LockNotification',
+            ],
           }
         for k in shifts
+      }
+      + {
+        [shiftMap[k] + 'ModeNotification']: note(kb[k], modeStyles)
+        for k in shifts if std.length(shifts) > 1
+      }
+      + {
+        [shiftMap[k] + 'LockNotification']: note(kb[k], modeStyles) + {
+          rimeOptionName: 'programmer_english_locked',
+        }
+        for k in shifts if std.length(shifts) > 1
       }
       + {
         [k]: kb[k] + { notification: appendNote(kb[k], k + 'ProgrammerEnglishNotification') }
@@ -300,7 +317,8 @@ local compileTheme(isDark) =
       local final = if std.member(baseNames, n)
                     then programmerEnglish(kb, modeInfo[n], color, blue)
                     else kb;
-      std.toString(SecurityTerminal.apply(final, isDark))
+      local sized = if std.startsWith(n, 'iPad') then Split.apply(final) else final;
+      std.toString(SecurityTerminal.apply(sized, isDark))
     for n in names
   };
 

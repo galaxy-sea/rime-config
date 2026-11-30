@@ -1,158 +1,62 @@
+// mini 6：横竖屏共用四行键位，左右中/En 由 main.jsonnet 替换 Shift 生成。
 local Keys = import '../Constants/Keys.libsonnet';
-local fonts = import '../Constants/Fonts.libsonnet';
 local metrics = import '../Constants/Metrics.libsonnet';
+local fonts = import '../Constants/Fonts.libsonnet';
 local Button = import '../Components/Button.libsonnet';
 local Layout = import '../Components/Layout.libsonnet';
-local Preedit = import '../Components/Preedit.libsonnet';
 local Style = import '../Components/Style.libsonnet';
 local Theme = import '../Components/Theme.libsonnet';
 local Toolbar = import '../Components/Toolbar.libsonnet';
-local Widths = import '../Components/Widths.libsonnet';
-
-local firstRowStyleName = 'firstRowStyle';
-
-local upperLabel = { center: metrics.key.upperLabelCenter, fontSize: fonts.doubleLabel.iPad };
-local lowerLabel = { center: metrics.key.lowerLabelCenter, fontSize: fonts.doubleLabel.iPad };
-
-local cornerIconLeft = { center: { x: 0.25, y: 0.6 } };
-local cornerIconRight = { center: { x: 0.75, y: 0.6 } };
-
-local numberRow = [
-  ['graveButton', 'tildeButton'],
-  ['oneButton', 'exclamationMarkButton'],
-  ['twoButton', 'atButton'],
-  ['threeButton', 'hashButton'],
-  ['fourButton', 'dollarButton'],
-  ['fiveButton', 'percentButton'],
-  ['sixButton', 'caretButton'],
-  ['sevenButton', 'ampersandButton'],
-  ['eightButton', 'asteriskButton'],
-  ['nineButton', 'leftParenthesisButton'],
-  ['zeroButton', 'rightParenthesisButton'],
-  ['hyphenButton', 'emDashButton'],
-  ['equalButton', 'plusButton'],
-];
-
-local topPunctuation = [
-  ['leftChineseBracketButton', 'leftChineseAngleQuoteButton'],
-  ['rightChineseBracketButton', 'rightChineseAngleQuoteButton'],
-  ['ideographicCommaButton', 'verticalBarButton'],
-];
-
-local homePunctuation = [
-  ['chineseSemicolonButton', 'chineseColonButton'],
-  ['leftSingleQuoteButton', 'leftCurlyQuoteButton'],
-];
-
-local bottomPunctuation = [
-  ['chineseCommaButton', 'leftBookTitleMarkButton'],
-  ['chinesePeriodButton', 'rightBookTitleMarkButton'],
-  ['forwardSlashButton', 'questionMarkEnButton'],
-];
-
-local letterRows = [
-  { left: 'qwert', right: 'yuiop' },
-  { left: 'asdfg', right: 'hjkl' },
-  { left: 'zxcv', right: 'bnm' },
-];
-
-local keyName(c) = c + 'Button';
-local names(table) = [entry[0] for entry in table];
-local letterNames(row) = [keyName(c) for c in std.stringChars(row)];
-
-local keyboardLayout = [
-  Layout.row(names(numberRow) + ['backspaceButton'], firstRowStyleName),
-  Layout.row(
-    ['tabButton'] + letterNames(letterRows[0].left) + letterNames(letterRows[0].right)
-    + names(topPunctuation)
-  ),
-  Layout.row(
-    ['asciiModeButton'] + letterNames(letterRows[1].left) + letterNames(letterRows[1].right)
-    + names(homePunctuation) + ['enterButton']
-  ),
-  Layout.row(
-    ['leftshiftButton'] + letterNames(letterRows[2].left) + letterNames(letterRows[2].right)
-    + names(bottomPunctuation) + ['rightshiftButton']
-  ),
-  Layout.row([
-    'otherKeyboardButton',
-    'numericButton',
-    'spaceButton',
-    'numericRightButton',
-    'dismissButton',
-  ]),
-];
-
+local Preedit = import '../Components/Preedit.libsonnet';
+local width(n) = { size: { width: std.toString(n) + '/11' } };
+local rows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+local names(s) = [c + 'Button' for c in std.stringChars(s)];
 {
   new(isPortrait=false)::
     local orientation = if isPortrait then 'portrait' else 'landscape';
     local insets = metrics.keyInsets.iPad[orientation];
-
-    local key(name, extra={}) = Button.alphabetic(name, Keys[name] + extra, insets, hint={});
-
-    local dualKey(entry, extra={}) = key(entry[0], Widths.iPad.unit + extra {
-      layers: [
-        { name: entry[1], params: Keys[entry[1]] + upperLabel },
-        { name: entry[0], params: Keys[entry[0]] + lowerLabel },
-      ],
-    });
-
-    local letterKey(c, name=null) =
-      local styleName = if name == null then keyName(c) else name;
-      Button.alphabetic(
-        styleName, Keys[keyName(c)] + Widths.iPad.unit, insets, hint={}
-      );
-
-    local shift(name) = Button.system(name, Keys.shiftButton + Widths.iPad.shift {
+    local shift(name) = Button.system(name, Keys.shiftButton + width(1) {
       uppercasedStateForegroundStyle: Theme.shiftUppercasedForegroundName,
       capsLockedStateForegroundStyle: Theme.shiftCapsLockedForegroundName,
     });
-
-    local enterKey(name, size) = Button.system(name, Keys.enterButton + size {
-      backgroundStyle: Theme.enterBackgroundStyle,
-      foregroundStyle: Theme.enterForegroundStyle,
-    });
-
+    local punctuation(name, upper) = Button.alphabetic(name, Keys[name] + width(1) {
+      swipeUpAction: Keys[upper].action,
+      uppercasedStateAction: Keys[upper].action,
+      layers: [
+        { name: upper, params: Keys[upper] + { center: metrics.key.upperLabelCenter, fontSize: fonts.doubleLabel.iPad } },
+        { name: name, params: Keys[name] + { center: metrics.key.lowerLabelCenter, fontSize: fonts.doubleLabel.iPad } },
+      ],
+    }, insets, hint={});
     Style.merge([
       Preedit.new(metrics.iPadSideInsets),
       Toolbar.new(metrics.iPadSideInsets, metrics.iPadSideInsets),
       Theme.shared(insets),
       {
-        keyboardHeight: metrics.keyboardHeight.iPad[orientation],
+        keyboardHeight: metrics.iPadCompactKeyboardHeight[orientation],
         keyboardStyle: { backgroundStyle: Theme.keyboardBackgroundName },
-        keyboardLayout: keyboardLayout,
-        [firstRowStyleName]: {
-          size: { height: metrics.iPadFirstRowHeight[orientation] },
-        },
+        keyboardLayout: [
+          Layout.row(names(rows[0]) + ['backspaceButton']),
+          Layout.row(['homeRowSpacer'] + names(rows[1]) + ['enterButton']),
+          Layout.row(['leftshiftButton'] + names(rows[2]) + ['chineseCommaButton', 'chinesePeriodButton', 'rightshiftButton']),
+          Layout.row(['otherKeyboardButton', 'numericButton', 'spaceButton', 'numericRightButton', 'dismissButton']),
+        ],
+        homeRowSpacer: { type: 'button', size: { width: '0.4/11' }, backgroundStyle: 'iPadBlankBackground' },
+        iPadBlankBackground: { buttonStyleType: 'geometry', normalColor: '#00000000' },
       },
-
-      Style.merge([dualKey(entry) for entry in numberRow]),
-      Button.system('backspaceButton', Keys.backspaceButton + Widths.iPad.backspace + cornerIconRight),
-
-      Style.merge([
-        letterKey(c)
-        for row in letterRows
-        for c in std.stringChars(row.left + row.right)
-      ]),
-
-      Button.system('tabButton', Keys.tabButton + Widths.iPad.tab + cornerIconLeft
-                                ),
-      Button.system('asciiModeButton', Keys.asciiModeButton + Widths.iPad.asciiMode),
-      enterKey('enterButton', Widths.iPad.enter),
-      shift('leftshiftButton'),
-      shift('rightshiftButton'),
-
-      Style.merge([
-        dualKey(entry, {})
-        for entry in topPunctuation + homePunctuation + bottomPunctuation
-      ]),
-
-      Button.system('otherKeyboardButton', Keys.otherKeyboardButton + Widths.iPad.bottom),
-      Button.system('numericButton', Keys.numericButton + Widths.iPad.bottom),
+      Style.merge([Button.alphabetic(c + 'Button', Keys[c + 'Button'] + width(1), insets, hint={})
+                   for row in rows for c in std.stringChars(row)]),
+      Button.system('backspaceButton', Keys.backspaceButton + width(1)),
+      Button.system('enterButton', Keys.enterButton + width(1.6) {
+        backgroundStyle: Theme.enterBackgroundStyle,
+        foregroundStyle: Theme.enterForegroundStyle,
+      }),
+      shift('leftshiftButton'), shift('rightshiftButton'),
+      punctuation('chineseCommaButton', 'chineseExclamationMarkButton'),
+      punctuation('chinesePeriodButton', 'questionMarkButton'),
+      Button.system('otherKeyboardButton', Keys.otherKeyboardButton + width(1)),
+      Button.system('numericButton', Keys.numericButton + width(1)),
       Button.alphabetic('spaceButton', Keys.spaceButton, insets, hint=null),
-      Button.system('numericRightButton', Keys.numericButton + Widths.iPad.bottom),
-      Button.system('dismissButton', Keys.dismissButton + Widths.iPad.bottom),
-
+      Button.system('numericRightButton', Keys.numericButton + width(1.4)),
+      Button.system('dismissButton', Keys.dismissButton + width(1.6)),
     ]),
 }
-
