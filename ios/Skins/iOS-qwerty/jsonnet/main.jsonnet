@@ -161,6 +161,7 @@ local appendNote(btn, n) =
 local modeForeground(label, color) = {
   buttonStyleType: 'text',
   text: label,
+  center: { x: 0.5, y: 0.5 },
   fontSize: 17,
   fontWeight: 'medium',
   normalColor: color,
@@ -170,6 +171,11 @@ local modeForeground(label, color) = {
 local modeStyles = [
   {
     styleName: 'programmerEnglishForeground',
+    conditionKey: 'rime$programmer_english_locked',
+    conditionValue: true,
+  },
+  {
+    styleName: 'programmerTemporaryEnglishForeground',
     conditionKey: 'rime$' + mode,
     conditionValue: true,
   },
@@ -190,9 +196,9 @@ local programmerEnglish(kb, info, color, blue) =
       local letters = info.letters;
       kb + {
         keyboardLayout: info.layout,
-        // 中文态固定显示，避免 iOS 首次加载时 RIME 未就绪导致 Option Label 为空。
-        // 英文态保留 Android 已验证的动态标签，颜色仍由条件和通知切换。
+        // 未进入英文时固定显示“中”，临时英文显示同色 En，常驻英文才变蓝。
         programmerChineseForeground: modeForeground('中', color),
+        programmerTemporaryEnglishForeground: modeForeground('rimeOptionLabel$programmer_english', color),
         programmerEnglishForeground: modeForeground('rimeOptionLabel$programmer_english', blue),
       }
       + {
@@ -204,17 +210,24 @@ local programmerEnglish(kb, info, color, blue) =
             if std.objectHas(btn, field)
           } + {
             type: 'button',
+            // 原 Shift 的可视区域靠左；模式键改为相对整颗按键居中。
+            [if std.objectHas(btn, 'bounds') then 'bounds']: btn.bounds + { alignment: 'center' },
             action: trigger,
             foregroundStyle: modeStyles,
-            // 与彩虹 asciiMode 按钮一致：数组内只绑定英文状态通知。
-            notification: [shiftMap[k] + 'Notification'],
+            // 两种事件均重算同一组条件前景，恢复默认时也使用相同条件。
+            notification: [shiftMap[k] + 'Notification', shiftMap[k] + 'LockNotification'],
           }
         for k in shifts
       }
       + {
         [shiftMap[k] + 'Notification']:
           // 通知只更新样式，动作继承按钮，不在通知里重复声明。
-          note(kb[k], 'programmerEnglishForeground')
+          note(kb[k], modeStyles)
+        for k in shifts
+      }
+      + {
+        [shiftMap[k] + 'LockNotification']:
+          note(kb[k], modeStyles) + { rimeOptionName: 'programmer_english_locked' }
         for k in shifts
       }
       + {

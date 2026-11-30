@@ -1,5 +1,6 @@
 local M = {}
 local MODE = 'programmer_english'
+local LOCK = 'programmer_english_locked'
 local TAG = MODE
 
 local function active(ctx)
@@ -18,7 +19,42 @@ function M.processor.init(env)
   env.option_conn =
     ctx.option_update_notifier:connect(function(c, name)
 
-      if name == 'ascii_mode'
+      if env.promoting_lock then return end
+      if name == 'programmer_english_exit' then
+        -- 先清掉双击检测，避免主动退出被误认成第二次点击并重新锁定。
+        env.english_tap_time = nil
+        env.return_to_chinese = false
+        if c:get_option(MODE) then c:set_option(MODE, false) end
+        if c:get_option(LOCK) then c:set_option(LOCK, false) end
+        return
+      end
+      if name == MODE then
+        local now = rime_api.get_time_ms()
+        if not c:get_option(MODE) and not c:get_option(LOCK)
+          and env.english_tap_time and now - env.english_tap_time <= 350 then
+          env.english_tap_time = nil
+          env.return_to_chinese = false
+          env.promoting_lock = true
+          c:set_option(LOCK, true)
+          c:set_option(MODE, true)
+          env.promoting_lock = false
+          return
+        end
+        env.english_tap_time = c:get_option(MODE) and now or nil
+      elseif name == 'ascii_mode' then
+        env.english_tap_time = nil
+      end
+
+      if name == LOCK and c:get_option(LOCK) then
+        env.return_to_chinese = false
+        if not c:get_option(MODE) then c:set_option(MODE, true) end
+        if c:get_option('ascii_mode') then c:set_option('ascii_mode', false) end
+      elseif name == LOCK and not c:get_option(LOCK) then
+        if c:get_option(MODE) then c:set_option(MODE, false) end
+      elseif name == MODE and not c:get_option(MODE) then
+        env.return_to_chinese = false
+        if c:get_option(LOCK) then c:set_option(LOCK, false) end
+      elseif name == 'ascii_mode'
         and c:get_option('ascii_mode') then
 
         c:set_option(MODE, false)
@@ -30,9 +66,25 @@ function M.processor.init(env)
         c:set_option('ascii_mode', false)
       end
     end)
+
+  -- 提交时只标记，等预编辑清空后再回中文，避免在上屏过程中改变候选。
+  env.commit_conn = ctx.commit_notifier:connect(function(c)
+    env.english_tap_time = nil
+    if active(c) and not c:get_option(LOCK)
+      and c:get_commit_text():match('^[A-Za-z]+$') then
+      env.return_to_chinese = true
+    end
+  end)
+  env.update_conn = ctx.update_notifier:connect(function(c)
+    if env.return_to_chinese and not c:is_composing() then
+      env.return_to_chinese = false
+      c:set_option(MODE, false)
+    end
+  end)
 end
 
 function M.processor.fini(env)
+  if env.commit_conn then env.commit_conn:disconnect() end
   if env.option_conn then
     env.option_conn:disconnect()
   end
@@ -44,6 +96,8 @@ end
 
 function M.processor.func(key, env)
   local ctx = env.engine.context
+  -- 输入任意按键后，不再将下一次模式切换算作双击。
+  if not key:release() then env.english_tap_time = nil end
 
   -- 中文模式完全使用原生逻辑
   if not active(ctx)

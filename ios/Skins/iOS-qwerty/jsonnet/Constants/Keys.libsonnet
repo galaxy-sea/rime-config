@@ -112,7 +112,13 @@ local symbol(s, extra={}) = { action: { symbol: s } } + extra;
     ] + ['returnKeyType' + std.toString(i) + 'ChangedNotification' for i in std.range(0, 11)],
   },
   symbolicButton: { action: { keyboardType: 'symbolic' }, text: '#+=' },
-  numericButton: { action: { keyboardType: 'numeric' }, text: '123' },
+  numericButton: {
+    action: { combine: [
+      { rimeOption: 'programmer_english_exit' },
+      { keyboardType: 'numeric' },
+    ] },
+    text: '123',
+  },
   pinyinButton: { action: { keyboardType: 'pinyin' }, text: '拼音' },
   otherKeyboardButton: { action: 'nextKeyboard', systemImageName: 'globe' },
 

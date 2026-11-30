@@ -35,6 +35,12 @@ patch:
       reset: 0
       # 声明可枚举的状态标签，供客户端识别完整的自定义开关。
       states: ["中", "En"]
+    # 双击中英按钮锁定英文；单击退出英文时同时解除锁定。
+    - name: programmer_english_locked
+      reset: 0
+    # 切换数字键盘前触发退出英文，布尔值仅作为命令触发器。
+    - name: programmer_english_exit
+      reset: 0
 
   # 独立 Esc 处理器置前，英文处理器随后；保留官方处理器。
   "engine/processors/@before 0": lua_processor@*clear_composition
