@@ -246,18 +246,16 @@ local programmerEnglish(kb, info, color, blue) =
         for k in shifts
       }
       + {
-        [k]: kb[k] + { notification: appendNote(kb[k], k + 'ProgrammerEnglishNotification') }
+        [k]: kb[k] + {
+          notification: appendNote(kb[k], k + 'ProgrammerEnglishNotification'),
+        }
         for k in letters
       }
       + {
-        [k + 'ProgrammerEnglishNotification']:
-          local btn = kb[k];
-          local ch = btn.action.character;
-          note(btn, btn.foregroundStyle) + {
-            action: { character: ch },
-          }
+        [k + 'ProgrammerEnglishNotification']: note(kb[k], kb[k].uppercasedStateForegroundStyle)
         for k in letters
       };
+
 
 // 12 种布局及对应的拼音背景来源。
 local keyboards = {

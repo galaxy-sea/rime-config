@@ -16,7 +16,7 @@ local letterNames(row) = [keyName(c) for c in std.stringChars(row)];
 
 local keyboardLayout = [
   Layout.row(letterNames(letterRows[0])),
-  Layout.row(letterNames(letterRows[1])),
+  Layout.row(['homeRowLeftSpacer'] + letterNames(letterRows[1]) + ['homeRowRightSpacer']),
   Layout.row(['shiftButton'] + letterNames(letterRows[2]) + ['backspaceButton']),
   Layout.row(['numericButton', 'spaceButton', 'enterButton']),
 ];
@@ -36,6 +36,10 @@ local keyboardLayout = [
         keyboardHeight: metrics.keyboardHeight.iPhone[orientation],
         keyboardStyle: { backgroundStyle: Theme.keyboardBackgroundName },
         keyboardLayout: keyboardLayout,
+        // 用实际留白替代 bounds，避免英文通知将 A/L 按整块触摸区定位。
+        homeRowLeftSpacer: { size: { width: '57.75/1125' }, backgroundStyle: 'homeRowBlankBackground' },
+        homeRowRightSpacer: { size: { width: '57.75/1125' }, backgroundStyle: 'homeRowBlankBackground' },
+        homeRowBlankBackground: { buttonStyleType: 'geometry', normalColor: '#00000000' },
       },
 
       Style.merge([
@@ -43,12 +47,12 @@ local keyboardLayout = [
         for c in std.stringChars(letterRows[0])
       ]),
 
-      key('aButton', widths.homeRowLeft),
+      key('aButton', { size: { width: '111/1125' } }),
       Style.merge([
         key(keyName(c), widths.unit)
         for c in std.stringChars('sdfghjk')
       ]),
-      key('lButton', widths.homeRowRight),
+      key('lButton', { size: { width: '111/1125' } }),
 
       Button.system('shiftButton',
         Keys.shiftButton + widths.sideLeft + {

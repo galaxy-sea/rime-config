@@ -8,14 +8,14 @@ local Theme = import '../Components/Theme.libsonnet';
 local Toolbar = import '../Components/Toolbar.libsonnet';
 local Widths = import '../Components/Widths.libsonnet';
 
-local pairLeftOffset = { center: { x: 0.35 } };
-local pairRightOffset = { center: { x: 0.65 } };
+// 括号与其他符号共用键面中心，避免旧的左右偏移。
+local symbolAppearance = { center: { x: 0.5, y: 0.5 } };
 
 local rowOne = [
-  ['leftChineseBracketButton', pairLeftOffset],
-  ['rightChineseBracketButton', pairRightOffset],
-  ['leftChineseBraceButton', pairLeftOffset],
-  ['rightChineseBraceButton', pairRightOffset],
+  ['leftChineseBracketButton', {}],
+  ['rightChineseBracketButton', {}],
+  ['leftChineseBraceButton', {}],
+  ['rightChineseBraceButton', {}],
   ['hashButton', {}],
   ['percentButton', {}],
   ['caretButton', {}],
@@ -30,8 +30,8 @@ local rowTwo = [
   ['backslashButton', {}],
   ['verticalBarButton', {}],
   ['tildeButton', {}],
-  ['leftBookTitleMarkButton', pairLeftOffset],
-  ['rightBookTitleMarkButton', pairRightOffset],
+  ['leftBookTitleMarkButton', {}],
+  ['rightBookTitleMarkButton', {}],
   ['dollarButton', {}],
   ['ampersandButton', {}],
   ['middleDotButton', {}],
@@ -72,7 +72,7 @@ local keyboardLayout = [
     local hint = { size: metrics.hint.iPhoneSize };
 
     local key(entry, extraWidth) = Button.alphabetic(
-      entry[0], pageKeys[entry[0]] + entry[1] + extraWidth, insets, hint
+      entry[0], pageKeys[entry[0]] + entry[1] + extraWidth + symbolAppearance, insets, hint
     );
 
     Style.merge([

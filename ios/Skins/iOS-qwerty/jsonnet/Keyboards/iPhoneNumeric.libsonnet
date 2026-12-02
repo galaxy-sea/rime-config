@@ -8,7 +8,8 @@ local Theme = import '../Components/Theme.libsonnet';
 local Toolbar = import '../Components/Toolbar.libsonnet';
 local Widths = import '../Components/Widths.libsonnet';
 
-local cjkPunctuationOffset = { center: { x: 0.55 } };
+// 所有字符使用同一键面中心，不再针对中文标点横向偏移。
+local symbolAppearance = { center: { x: 0.5, y: 0.5 } };
 
 local rowOne = ['oneButton', 'twoButton', 'threeButton', 'fourButton', 'fiveButton',
                 'sixButton', 'sevenButton', 'eightButton', 'nineButton', 'zeroButton'];
@@ -43,8 +44,7 @@ local keyboardLayout = [
     local hint = { size: metrics.hint.iPhoneSize };
 
     local key(name, extraWidth) =
-      local offset = if std.count(rowThreeCjk, name) > 0 then cjkPunctuationOffset else {};
-      Button.alphabetic(name, pageKeys[name] + offset + extraWidth, insets, hint);
+      Button.alphabetic(name, pageKeys[name] + extraWidth + symbolAppearance, insets, hint);
 
     Style.merge([
       Preedit.new(),
