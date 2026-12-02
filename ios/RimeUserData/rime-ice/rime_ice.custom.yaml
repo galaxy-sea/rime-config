@@ -40,6 +40,9 @@ patch:
       reset: 0
       # 与英文开关一样声明完整状态，供客户端枚举并更新常驻状态通知。
       states: ["临时英文", "常驻英文"]
+    # 点击命令与英文显示状态分离，避免双击时先关闭再开启英文。
+    - name: programmer_english_tap
+      reset: 0
     # 切换数字键盘前触发退出英文，布尔值仅作为命令触发器。
     - name: programmer_english_exit
       reset: 0

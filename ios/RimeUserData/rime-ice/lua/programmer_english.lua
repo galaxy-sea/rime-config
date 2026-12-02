@@ -13,6 +13,7 @@ M.processor = {}
 
 function M.processor.init(env)
   local ctx = env.engine.context
+  env.last_tap_signal = ctx:get_option('programmer_english_tap')
   env.had_input = false
   env.last_mode = ctx:get_option(MODE)
 
@@ -30,31 +31,28 @@ function M.processor.init(env)
         if c:get_option(LOCK) then c:set_option(LOCK, false) end
         return
       end
-      if name == MODE then
-        local value = c:get_option(MODE)
-        local changed = value ~= env.last_mode
-        env.last_mode = value
+      if name == 'programmer_english_tap' then
+        local signal = c:get_option(name)
+        if signal == env.last_tap_signal then return end
+        env.last_tap_signal = signal
+        -- 点击信号独立于显示状态：先判断双击，再提交最终模式。
         local now = rime_api.get_time_ms()
-        -- 临时排查 En 按钮：不记录输入，仅确认第二次点击及时间窗口。
-        log.info('[EnglishModeTap] mode=' .. tostring(value)
-          .. ' changed=' .. tostring(changed)
-          .. ' locked=' .. tostring(c:get_option(LOCK))
-          .. ' interval_ms=' .. tostring(env.english_tap_time and (now - env.english_tap_time) or -1))
-        if changed and not c:get_option(LOCK)
-          and env.english_tap_time and now - env.english_tap_time <= 350 then
-          env.english_tap_time = nil
-          env.return_to_chinese = false
-          env.promoting_lock = true
-          c:set_option(LOCK, true)
-          c:set_option(MODE, true)
-          env.last_mode = true
-          log.info('[EnglishModeTap] persistent English enabled')
-          env.promoting_lock = false
-          return
-        end
-        -- 两个方向的点击都能作为双击第一下，支持从普通 En 双击锁定。
-        env.english_tap_time = changed and now or nil
-      elseif name == 'ascii_mode' or name == LOCK then
+        local double = env.english_tap_time ~= nil
+          and now - env.english_tap_time >= 0
+          and now - env.english_tap_time <= 350
+        local value = double or not c:get_option(MODE)
+        env.english_tap_time = now
+        if double then env.english_tap_time = nil end
+        env.return_to_chinese = false
+        env.promoting_lock = true
+        if value and c:get_option('ascii_mode') then c:set_option('ascii_mode', false) end
+        if c:get_option(MODE) ~= value then c:set_option(MODE, value) end
+        if c:get_option(LOCK) ~= double then c:set_option(LOCK, double) end
+        env.last_mode = value
+        env.promoting_lock = false
+        return
+      elseif name == MODE or name == 'ascii_mode' or name == LOCK then
+        -- 提交、外部切换等不能充当按钮的第二次点击。
         env.english_tap_time = nil
       end
 

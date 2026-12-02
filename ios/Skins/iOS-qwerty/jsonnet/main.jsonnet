@@ -134,7 +134,7 @@ local nativeCandidates(kb, color) =
 
 // 独立英文模式：保留原生 Shift 定义，只替换布局中的 Shift 引用。
 local mode = 'programmer_english';
-local trigger = { rimeOption: mode };
+local trigger = { rimeOption: 'programmer_english_tap' };
 local alphabet = { [c]: true for c in std.stringChars('abcdefghijklmnopqrstuvwxyz') };
 
 local rewriteLayout(x, shiftMap, gaps={}) =
@@ -200,10 +200,10 @@ local programmerEnglish(kb, info, color, blue) =
       local letters = info.letters;
       kb + {
         keyboardLayout: info.layout,
-        // 未进入英文时固定显示“中”，临时英文显示同色 En，常驻英文才变蓝。
+        // 中文显示“中”；临时英文显示蓝色 en，常驻英文显示蓝色 EN。
         programmerChineseForeground: modeForeground('中', color),
-        programmerTemporaryEnglishForeground: modeForeground('rimeOptionLabel$programmer_english', color),
-        programmerEnglishForeground: modeForeground('rimeOptionLabel$programmer_english', blue),
+        programmerTemporaryEnglishForeground: modeForeground('en', blue),
+        programmerEnglishForeground: modeForeground('EN', blue),
       }
       + {
         [shiftMap[k]]:
@@ -252,7 +252,9 @@ local programmerEnglish(kb, info, color, blue) =
         for k in letters
       }
       + {
-        [k + 'ProgrammerEnglishNotification']: note(kb[k], kb[k].uppercasedStateForegroundStyle)
+        [k + 'ProgrammerEnglishNotification']: note(kb[k], kb[k].uppercasedStateForegroundStyle) + {
+          rimeOptionName: 'programmer_english_locked',
+        }
         for k in letters
       };
 
