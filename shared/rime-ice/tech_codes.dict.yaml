@@ -272,17 +272,15 @@ WebSocket	ws	101
 Zookeeper	zk	101
 
 ### 未启用的
-# diea	diea	101
-
-
-
-# utool	utool	101
-# qwerty	qwerty	101
-# caoji	caoji	101
-# bing	bing	101
 # baidu	baidu	101
-# woker	woker	101
-# naos	naos	101
+# bing	bing	101
+# caoji	caoji	101
+# diea	diea	101
+# dounengan	dounengan	101
 # nacos	nacos	101
+# naos	naos	101
+# qwerty	qwerty	101
 # ruoyi	ruoyi	101
 # soso	soso	101
+# utool	utool	101
+# woker	woker	101
