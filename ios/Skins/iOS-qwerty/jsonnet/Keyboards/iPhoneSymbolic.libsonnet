@@ -40,15 +40,15 @@ local rowTwo = [
 local rowThree = [
   ['ellipsisButton', {}],
   ['commaButton', {}],
-  ['faceButton', {}],
+  ['faceButton', { fontSize: 16 }],
   ['questionMarkEnButton', {}],
   ['exclamationMarkButton', {}],
   ['leftSingleQuoteButton', {}],
 ];
 
-// iPhone 原生符号页字符；表情键目前直接输入 ^_^。
+// iPhone 原生符号页字符；表情键目前直接输入 ^.^。
 local pageKeys = Keys + {
-  faceButton: { text: '^_^', action: { symbol: '^_^' } },
+  faceButton: { text: '^.^', action: { symbol: '^.^' } },
   verticalBarButton: { action: { symbol: '｜' } },
   tildeButton: { action: { symbol: '～' } },
   commaButton: { action: { symbol: '，' } },
@@ -72,7 +72,7 @@ local keyboardLayout = [
     local hint = { size: metrics.hint.iPhoneSize };
 
     local key(entry, extraWidth) = Button.alphabetic(
-      entry[0], pageKeys[entry[0]] + entry[1] + extraWidth + symbolAppearance, insets, hint
+      entry[0], pageKeys[entry[0]] + symbolAppearance + entry[1] + extraWidth, insets, hint
     );
 
     Style.merge([

@@ -17,7 +17,7 @@ local numericRows = [
 local symbolicRows = [
   ['^', '_', '｜', '\\', '<', '>', '{', '}', ',', '.'],
   ['&', '$', '€', '*', '【', '】', '「', '」', '•'],
-  ['^_^', '—', '+', '=', '·', '《', '》', '！', '？'],
+  ['^.^', '—', '+', '=', '·', '《', '》', '！', '？'],
 ];
 local name(r, c) = 'iPadSymbol' + std.toString(r) + '_' + std.toString(c);
 local names(rows, r) = [name(r, c) for c in std.range(0, std.length(rows[r]) - 1)];
@@ -31,8 +31,9 @@ local names(rows, r) = [name(r, c) for c in std.range(0, std.length(rows[r]) - 1
       local text = rows[r][c];
       local paired = !isSymbolic && r == 2 && c >= 7;
       local upper = if c == 7 then '！' else '？';
-      // ^_^ 是可直接输入的表情文字，不绑定未经确认的客户端动作。
-      local opts = { action: { symbol: text } } + width(1) + (
+      // ^.^ 是可直接输入的表情文字，不绑定未经确认的客户端动作。
+      local opts = { action: { symbol: text } } + width(1)
+        + (if text == '^.^' then { fontSize: 16 } else {}) + (
         if paired then {
           swipeUpAction: { symbol: upper },
           layers: [
