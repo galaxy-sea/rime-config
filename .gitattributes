@@ -1,0 +1,2 @@
+*.libsonnet text diff
+*.jsonnet text diff
