@@ -18,11 +18,11 @@ columns:
 #### 大小写转换
 
 ### 启用的
+Type-C	typec	102
+YouTube	youtube	102
 
 #### 大小写转换
 ABAC	abac	105
-Nacos	nacos	102
-HuaWei	huawei	102
 ACID	acid	105
 ACK	ack	102
 ACL	acl	102
@@ -75,6 +75,7 @@ GUI	gui	102
 HTML	html	105
 HTTP	http	102
 HTTPS	https	102
+HuaWei	huawei	102
 I/O	io	102
 IaaS	iaas	105
 IAM	iam	102
@@ -121,6 +122,7 @@ MVCC	mvcc	105
 MVP	mvp	102
 MVVM	mvvm	105
 MySQL	mysql	102
+Nacos	nacos	102
 NAT	nat	102
 Netty	netty	115
 NIO	nio	102
@@ -140,6 +142,7 @@ PKI	pki	102
 POJO	pojo	105
 POM	pom	102
 PostgreSQL	pgsql	115
+PR	pr	105
 Raft	raft	105
 RAM	ram	102
 RBAC	rbac	105
@@ -231,7 +234,8 @@ cloudflare	cf	101
 Code Review	cr	101
 CompletableFuture	cf	101
 DataGrip	dg	101
-Dromara mica mqtt	dmm	101
+Dromara mica MQTT	dmm	101
+Dromara mica MQTT	mqtt	101
 Elasticsearch	es	101
 Hibernate	hib	101
 IntelliJ IDEA	ii	101
@@ -274,3 +278,16 @@ WebSocket	ws	101
 Zookeeper	zk	101
 
 ### 未启用的
+# cname	cname	101
+# deoloy	deoloy	101
+# fastjson	fastjson	101
+# lcient	lcient	101
+# ning	ning	101
+# qiniu	qiniu	101
+# qwer	qwer	101
+# sidi	sidi	101
+# sidipse	sidipse	101
+# soso	soso	101
+# spile	spile	101
+# typec	typec	101
+# vbus	vbus	101

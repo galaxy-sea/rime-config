@@ -244,18 +244,6 @@ local programmerEnglish(kb, info, color, blue) =
           rimeOptionName: 'programmer_english_locked',
         }
         for k in shifts
-      }
-      + {
-        [k]: kb[k] + {
-          notification: appendNote(kb[k], k + 'ProgrammerEnglishNotification'),
-        }
-        for k in letters
-      }
-      + {
-        [k + 'ProgrammerEnglishNotification']: note(kb[k], kb[k].uppercasedStateForegroundStyle) + {
-          rimeOptionName: 'programmer_english_locked',
-        }
-        for k in letters
       };
 
 

@@ -5,6 +5,10 @@ local function warn(message)
   log.warning('[EnglishCapture] ' .. message)
 end
 
+local function word_code(word)
+  return (word:lower():gsub('[-. ]', ''))
+end
+
 local function append_word(env, word)
   if not env.output_path or env.output_path == '' then
     if not env.warned then
@@ -19,7 +23,7 @@ local function append_word(env, word)
     warn('无法追加词库：' .. tostring(err))
     return
   end
-  local ok, write_err = file:write('# ' .. word .. '\t' .. word:lower() .. '\t101\n')
+  local ok, write_err = file:write('# ' .. word .. '\t' .. word_code(word) .. '\t101\n')
   local closed, close_err = file:close()
   if not ok or not closed then
     warn('追加词库失败：' .. tostring(write_err or close_err))
@@ -33,12 +37,18 @@ local function find_dictionary_candidate(ctx, word)
   local menu = segment and segment.menu
   if not menu then return false end
   local expected = word:lower()
+  local expected_code = word_code(word)
   local index = 0
   while true do
     -- 按需生成后续候选，不能仅检查已经显示的第一页。
     local cand = menu:get_candidate_at(index)
     if not cand then return false end
-    if cand._start == 0 and cand._end == #word and cand.text:lower() == expected then
+    -- 允许 Type-C / Node.js / Apache Dubbo 等带常用分隔符的正确写法；
+    -- 仍需完整消耗输入且字母完全一致，不把缩写或补全误判为已收录。
+    local text = cand.text:lower()
+    local normalized = text:match('^[a-z .-]+$') and word_code(text)
+    if cand._start == 0 and cand._end == #word
+      and (text == expected or normalized == expected_code) then
       for _, genuine in ipairs(cand:get_genuines()) do
         local phrase = genuine:to_phrase()
         -- 词库及用户词库候选才代表已收录，排除原样回显、补全和造句。
@@ -118,9 +128,13 @@ function M.func(key, env)
   -- 直通英文模式没有完整预编辑内容，不能通过这个处理器收集。
   if ctx:get_option('ascii_mode') or not ctx:is_composing() then return 2 end
   local word = ctx.input or ''
-  -- 三个字母及以内的输入由用户手动维护，不自动收集或增加回车词频。
-  if #word <= 3 then return 2 end
-  if #word <= 64 and word:match('^[A-Za-z]+$') then
+  -- 去掉允许的分隔符后，三个字母及以内由用户手动维护。
+  local code = word_code(word)
+  if #code <= 3 then return 2 end
+  -- 分隔符必须位于字母之间，排除首尾标点、连续标点及任意命令文本。
+  local valid = word:match('^[A-Za-z][A-Za-z .-]*[A-Za-z]$')
+    and not word:find('[-. ][-. ]')
+  if #word <= 64 and valid then
     -- 在原生回车处理前检查；之后候选会被清除，不能在 commit 通知中检查。
     local ok, known = pcall(find_dictionary_candidate, ctx, word)
     if not ok then warn('候选检查失败，保留收集记录：' .. tostring(known)) end

@@ -99,11 +99,20 @@ def organize(source, standard_words=None):
                 or (numeric_weight == Decimal(previous[3]) and enabled and not previous[0])):
             variants[identity] = record
 
+    # 已启用的编码映射覆盖未启用的原样采集记录，不影响其他候选。
+    enabled_codes = {
+        record[2].lower()
+        for variants in groups.values() for record in variants.values()
+        if record[0]
+    }
     sections = [[], [], []]
     for key in sorted(groups):
         variants = groups[key]
         for identity in sorted(variants):
             record = variants[identity]
+            if (not record[0] and record[1].lower() == record[2].lower()
+                    and record[2].lower() in enabled_codes):
+                continue
             index = 1 if record[0] else 2
             sections[index].append(record)
     output = header
