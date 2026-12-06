@@ -170,6 +170,29 @@ rm -rf "$TMP"
 
 mac 回车采集支持字母之间的连字符 `-`、句点 `.` 和单个普通空格，例如 `Type-C`、`Node.js`、`Apache Dubbo`；编码分别为 `typec`、`nodejs`、`apachedubbo`。去掉分隔符后须至少四个字母，总输入长度不超过 64；首尾分隔符、连续分隔符不采集。仍需回车最终提交内容与输入完全一致，且原生英文直输模式不参与采集。
 
+### mac 中文状态输入分叉树统计
+
+统计由 mac 专用的 `input_tree.lua` 记录，`scripts/mac-input-tree.sh` 汇总。手动执行 `scripts/deploy-mac.sh` 部署并重新加载 RIME 配置后，开始记录后续输入；不会读取历史输入。iOS／Android 不启用此记录器。
+
+```bash
+# 查看前缀树，默认显示 6 层
+bash scripts/mac-input-tree.sh
+
+# 显示 8 层，筛选至少出现 2 次的编码路径
+bash scripts/mac-input-tree.sh --depth 8 --min-count 2
+```
+
+数据保存在仓库 `shared/input-history/input.sqlite3`，不被 Git 忽略，用于后续纠错和输入预测分析；随 shared 配置一起上传到 iOS／Android 的 RimeUserData/input-history 目录。SQLite 中的 `sessions` 表用于关联每次提交／取消前的输入轨迹，`events` 表保存事件顺序、时间、类型和原始预编辑编码；数据不加密。通过 macOS `/usr/bin/sqlite3` 每段批量事务写入，支持并发只读分析。旧 `events.tsv` 保留，不会自动导入。记录器不保存最终上屏文字，不修改候选或接管按键。
+
+- 只记录中文状态下实际提交的主中文词库候选：通过原始候选的 `to_phrase().lang_name` 与 `translator/dictionary` 对比（默认 `rime_ice`），不按文字内容猜测来源。英文词库、自定义技术词库、无可确认来源的候选及取消输入均丢弃暂存轨迹。原生 `ascii_mode` 和自定义 `programmer_english` 模式不记录。
+- 前缀树按实际观察到的预编辑快照统计。每个节点的“次数”是该完整编码被观察到的次数，不是子树累计次数、按键次数或词频。
+- “追加”表示编码在末尾增长，“退格”表示缩短为原编码前缀；其他变化归入“改写／选词后剩余编码”，不等同于用户手动纠错。
+- 普通回车直接上屏纯英文字母时，丢弃本次提交前暂存的整段输入快照，不计入树或事件次数；正常中文提交保留。仅对更新后的新记录生效，旧记录无法追溯排除。
+- “提交”仅统计通过中文词库来源检查的 RIME 提交通知；新记录不再计入取消／清空。若提交时客户端已无法提供选中候选，或候选无法转换为可确认来源的 Phrase，会跳过该段，避免误计；因此不能直接当作完整句子数或错误率。
+- 记录持续追加，查看脚本只读取数据。首次部署前或尚未记录时会提示“暂无记录”。
+
+若需停止记录，从 mac 的 `rime_ice.custom.yaml` 中移除 `lua_processor@*input_tree` 注册及对应 `input_tree` 配置块，再手动部署。
+
 ### Fcitx5 与元书的输入方式差异
 
 这里描述的是本仓库的配置选择，并非客户端本身的能力限制。

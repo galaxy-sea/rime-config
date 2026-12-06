@@ -7,6 +7,11 @@ patch:
   "english_capture":
     __include: english_capture:/config
 
+  # 中文状态输入路径统计，仅记录预编辑编码，不影响按键处理。
+  "engine/processors/@before 2": lua_processor@*input_tree
+  "input_tree":
+    __include: input_tree:/config
+
   # 候选权重。
   "translator/initial_quality": 1.2
   "melt_eng/initial_quality": 1.1

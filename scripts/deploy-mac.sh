@@ -118,6 +118,15 @@ Path(sys.argv[1]).write_text(
 )
 PYCAPTURE
 
+# 统计数据保存在共享目录，供 mac-input-tree.sh 汇总。
+mkdir -p "$ROOT/shared/input-history"
+python3 - "$STAGE/input_tree.yaml" "$ROOT/shared/input-history/input.sqlite3" <<'PYTREE'
+import json
+import sys
+from pathlib import Path
+Path(sys.argv[1]).write_text(json.dumps({'config': {'output_path': sys.argv[2]}}, ensure_ascii=False) + '\n')
+PYTREE
+
 mkdir -p "$RIME_DIR"
 # 覆盖应用图标需要权限时，提前验证，避免部署一半才失败。
 if [[ "$ICON_NEEDS_SUDO" -eq 1 ]]; then
