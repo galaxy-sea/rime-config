@@ -190,8 +190,6 @@ VPN	vpn	102
 VS Code	vscode	102
 Vue	vue	102
 WAF	waf	102
-WAL	wal	102
-WAN	wan	102
 WAR	war	102
 WEB	web	102
 Windows	win	102
@@ -291,3 +289,9 @@ Zookeeper	zk	101
 # spile	spile	101
 # sqlit	sqlit	101
 # vbus	vbus	101
+# dang	dang	101
+# fanaizi	fanaizi	101
+# centos	centos	101
+# centos	centos	101
+# nmap	nmap	101
+# nmap	nmap	101
