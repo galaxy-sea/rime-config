@@ -28,42 +28,24 @@ patch:
   "speller/algebra/+":
     __include: fuzzy:/algebra
 
-  # 独立英文模式，由皮肤「中 / En」按钮切换；reset: 0 表示初始化时关闭。
-  # 此开关与原生 ascii_mode 的协调逻辑由 programmer_english.lua 处理。
+  # 独立 Esc 处理器置前，保留官方处理器。
+  "engine/processors/@before 0": lua_processor@*clear_composition
+
+  # 独立英文候选与点击时序；V2 皮肤通过 states 读取模式。
   "switches/+":
     - name: programmer_english
       reset: 0
-      # 声明可枚举的状态标签，供客户端识别完整的自定义开关。
-      states: ["中", "En"]
-    # 双击中英按钮锁定英文；单击退出英文时同时解除锁定。
+      states: ["中", "en"]
     - name: programmer_english_locked
       reset: 0
-      # 与英文开关一样声明完整状态，供客户端枚举并更新常驻状态通知。
       states: ["临时英文", "常驻英文"]
-    # 点击命令与英文显示状态分离，避免双击时先关闭再开启英文。
     - name: programmer_english_tap
       reset: 0
-    # 切换数字键盘前触发退出英文，布尔值仅作为命令触发器。
     - name: programmer_english_exit
       reset: 0
-
-  # 独立 Esc 处理器置前，英文处理器随后；保留官方处理器。
-  "engine/processors/@before 0": lua_processor@*clear_composition
   "engine/processors/@before 1": lua_processor@*programmer_english*processor
-
-  # /+：追加到原有列表。初始化时设置 security_terminal_ready，供皮肤显示就绪状态。
-  # 该处理器不拦截按键；皮肤中的加密文字仅为装饰，不代表实际加密。
-  "engine/processors/+":
-    - lua_processor@*security_terminal
-
-  # 英文模式下，将纯字母输入划分成独立片段，交给英文翻译器。
   "engine/segmentors/@before 0": lua_segmentor@*programmer_english*segmentor
-
-  # 生成保留原始大小写的输入候选，并尝试从 melt_eng 词库提供英文补全。
   "engine/translators/@before 0": lua_translator@*programmer_english*translator
-
-  # 英文模式的专属片段只保留该英文翻译器的候选；其他情况放行。
-  # 仅追加英文模式过滤器，保留官方过滤器。
   "engine/filters/+":
     - lua_filter@*programmer_english*filter
 

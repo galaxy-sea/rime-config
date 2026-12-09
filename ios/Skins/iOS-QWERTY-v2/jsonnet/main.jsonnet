@@ -167,6 +167,42 @@ local unifyKeyBackgrounds(kb) =
     && (!std.objectHas(kb[name], 'type') || kb[name].type == 'button')
   };
 
+// 中／en／EN 使用独立 RIME 模式；常驻状态放在最后覆盖。
+local withEnglishMode(kb) =
+  local colors = import 'Constants/Colors.libsonnet';
+  local get(o, k, d=null) = if std.type(o) == 'object' && std.objectHas(o, k) then o[k] else d;
+  kb + {
+    modeChineseForeground: terminalLabel('中', colors.systemButtonForegroundColor, 17, 0.5, 'medium'),
+    modeEnglishForeground: terminalLabel('en', { light: '#007AFF', dark: '#0A84FF' }, 17, 0.5, 'medium'),
+    modeLockedForeground: terminalLabel('EN', { light: '#007AFF', dark: '#0A84FF' }, 17, 0.5, 'medium'),
+  } + {
+    [name]:
+      local btn = kb[name];
+      local action = get(btn, 'action');
+      local letter = get(action, 'character');
+      btn + (
+        if action == 'shift' then {
+          action: { rimeOption: 'programmer_english_tap' },
+          foregroundStyle: 'modeChineseForeground',
+          uppercased: null, capsLocked: null, preediting: null,
+          states: [
+            { when: { rimeOption: 'programmer_english', value: true }, foregroundStyle: 'modeEnglishForeground' },
+            { when: { rimeOption: 'programmer_english_locked', value: true }, foregroundStyle: 'modeLockedForeground' },
+          ],
+        }
+        else if std.type(letter) == 'string' && std.length(letter) == 1 && letter >= 'a' && letter <= 'z' then {
+          uppercased: null, capsLocked: null,
+          swipeUpAction: { character: std.asciiUpper(letter) },
+        }
+        else if get(action, 'keyboardType') == 'numeric' then {
+          action: { combine: [{ rimeOption: 'programmer_english_exit' }, action] },
+        }
+        else {}
+      )
+    for name in std.set(layoutCells(kb.keyboardLayout))
+    if std.objectHas(kb, name) && std.type(kb[name]) == 'object'
+  };
+
 // ===== 最终输出 =====
 {
   'config.yaml': std.manifestYamlDoc(config, indent_array_in_object=true, quote_keys=false),
@@ -174,7 +210,7 @@ local unifyKeyBackgrounds(kb) =
 + {
   // JSON 是 YAML 的子集，这里用 std.toString 而不是 std.manifestYamlDoc：
   // 后者在这个体量下慢到影响手机上的实时编译，产物对引擎完全等价。
-  [scheme + '/' + name + '.yaml']: std.toString(Style.prune(Style.resolve(withoutKeyShadow(unifyKeyBackgrounds(withToolbarIcons(withSecurityTerminal(keyboards[name])))), scheme == 'dark')))
+  [scheme + '/' + name + '.yaml']: std.toString(Style.prune(Style.resolve(withoutKeyShadow(withEnglishMode(unifyKeyBackgrounds(withToolbarIcons(withSecurityTerminal(keyboards[name]))))), scheme == 'dark')))
   for name in std.objectFields(keyboards)
   for scheme in ['light', 'dark']
 }
