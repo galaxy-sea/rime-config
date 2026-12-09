@@ -276,11 +276,15 @@ WebSocket	ws	101
 Zookeeper	zk	101
 
 ### 未启用的
+# centos	centos	101
 # cname	cname	101
+# dang	dang	101
 # deoloy	deoloy	101
+# fanaizi	fanaizi	101
 # fastjson	fastjson	101
 # lcient	lcient	101
 # ning	ning	101
+# nmap	nmap	101
 # qiniu	qiniu	101
 # qwer	qwer	101
 # sidi	sidi	101
@@ -289,9 +293,3 @@ Zookeeper	zk	101
 # spile	spile	101
 # sqlit	sqlit	101
 # vbus	vbus	101
-# dang	dang	101
-# fanaizi	fanaizi	101
-# centos	centos	101
-# centos	centos	101
-# nmap	nmap	101
-# nmap	nmap	101

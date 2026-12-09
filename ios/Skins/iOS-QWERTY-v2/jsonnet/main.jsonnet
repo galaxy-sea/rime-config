@@ -32,8 +32,8 @@ local keyboards = {
 // 所以 symbolic 在 iPad 上直接指回拼音页（按 `123` 走数字页，不存在第二页）。
 local config = {
   schemaVersion: 2,
-  name: '极简',
-  author: 'Morse',
+  name: 'iOS-QWERTY',
+  author: 'ChangJin Wei (魏昌进)',
   pinyin: {
     phone: { portrait: 'pinyinPortrait', landscape: 'pinyinLandscape' },
     pad: {
@@ -61,18 +61,83 @@ local config = {
   },
 };
 
+// ===== 自定义增强（集中在末尾维护）=====
+// 自定义增强：递归移除底边及投影颜色，覆盖普通、按下和状态块。
+local shadowKeys = {
+  normalLowerEdgeColor: true,
+  highlightLowerEdgeColor: true,
+  normalShadowColor: true,
+  highlightShadowColor: true,
+};
+local withoutKeyShadow(value) =
+  if std.type(value) == 'object' then {
+    [key]: withoutKeyShadow(value[key])
+    for key in std.objectFields(value)
+    if !std.objectHas(shadowKeys, key)
+  }
+  else if std.type(value) == 'array' then std.map(withoutKeyShadow, value)
+  else value;
+
+// 安全终端文案仅为视觉提示，不执行加密或密钥协商。
+local terminalColors = import 'Constants/Colors.libsonnet';
+local terminalLabel(text, color, size, y=0.5, weight='regular') = {
+  buttonStyleType: 'text', text: text, fontSize: size, fontWeight: weight,
+  center: { x: 0.5, y: y }, normalColor: color, highlightColor: color,
+};
+local terminalIcon(symbol, color) = {
+  buttonStyleType: 'systemImage',
+  systemImageName: { ios: symbol, android:
+    if symbol == 'link.icloud.fill' then 'link'
+    else if symbol == 'key.icloud.fill' then 'vpn_key' else 'lock' },
+  highlightSystemImageName: self.systemImageName,
+  fontSize: 11, center: { x: 0.5, y: 0.5 },
+  insets: { left: 0, right: 63, top: 0, bottom: 0 },
+  normalColor: color, highlightColor: color,
+};
+local terminalText(text, color) = terminalLabel(text, color, 12) {
+  insets: { left: 11, right: 0, top: 0, bottom: 0 },
+};
+local terminalPair(state) = ['terminal' + state + 'Icon', 'terminal' + state + 'Text'];
+local withSecurityTerminal(kb) =
+  local normal = terminalColors.standardButtonForegroundColor;
+  local muted = { light: '#AEAEB2', dark: '#8E8E93' };
+  kb + {
+    // 复用现有留白节点，不改变工具栏按钮和 Split 入口。
+    toolbarSpacer: kb.toolbarSpacer + { foregroundStyle: ['terminalTitle', 'terminalUnit'] },
+    terminalTitle: terminalLabel('通信内容 · 严禁涉密',
+      { light: '#242426', dark: '#E5E5E7' }, 15, 0.425, 'medium'),
+    terminalUnit: terminalLabel('信安六局 · 浙瓯闽鹭',
+      { light: '#8E8E93', dark: '#98989D' }, 10, 0.775),
+    terminalGeneratingIcon: terminalIcon('link.icloud.fill', normal),
+    terminalGeneratingText: terminalText('密钥协商中', normal),
+    terminalEncryptingIcon: terminalIcon('key.icloud.fill', muted),
+    terminalEncryptingText: terminalText('明文加密中', muted),
+    terminalReadyIcon: terminalIcon('lock.icloud.fill', muted),
+    terminalReadyText: terminalText('会话已加密', muted),
+  } + {
+    [key]: kb[key] + {
+      foregroundStyle: terminalPair('Generating'),
+      states: (if std.objectHas(kb[key], 'states') then kb[key].states else []) + [{
+        when: { rimeOption: 'security_terminal_ready', value: true },
+        foregroundStyle: terminalPair('Ready'),
+      }],
+      // 输入中在 states 之后覆盖，只改图标、文字，继承原背景与动作。
+      preediting: (if std.objectHas(kb[key], 'preediting') then kb[key].preediting else {}) + {
+        foregroundStyle: terminalPair('Encrypting'),
+      },
+    }
+    for key in std.objectFields(kb)
+    if std.type(kb[key]) == 'object' && std.objectHas(kb[key], 'action') && kb[key].action == 'space'
+  };
+
+// ===== 最终输出 =====
 {
   'config.yaml': std.manifestYamlDoc(config, indent_array_in_object=true, quote_keys=false),
 }
 + {
   // JSON 是 YAML 的子集，这里用 std.toString 而不是 std.manifestYamlDoc：
   // 后者在这个体量下慢到影响手机上的实时编译，产物对引擎完全等价。
-  [scheme + '/' + name + '.yaml']: std.toString(Style.prune(Style.resolve(keyboards[name], scheme == 'dark')))
+  [scheme + '/' + name + '.yaml']: std.toString(Style.prune(Style.resolve(withoutKeyShadow(withSecurityTerminal(keyboards[name])), scheme == 'dark')))
   for name in std.objectFields(keyboards)
   for scheme in ['light', 'dark']
 }
-// 后续自定义代码
-
-
-
-// 后续自定义代码
