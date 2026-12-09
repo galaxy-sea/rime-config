@@ -118,7 +118,8 @@ local withSecurityTerminal(kb) =
     [key]: kb[key] + {
       foregroundStyle: terminalPair('Generating'),
       states: (if std.objectHas(kb[key], 'states') then kb[key].states else []) + [{
-        when: { rimeOption: 'security_terminal_ready', value: true },
+        // 输入框状态直接驱动文案，不依赖 RIME 初始化时机。
+        when: { hasText: true },
         foregroundStyle: terminalPair('Ready'),
       }],
       // 输入中在 states 之后覆盖，只改图标、文字，继承原背景与动作。
