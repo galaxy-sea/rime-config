@@ -131,6 +131,42 @@ local withSecurityTerminal(kb) =
     if std.type(kb[key]) == 'object' && std.objectHas(kb[key], 'action') && kb[key].action == 'space'
   };
 
+// 工具栏图标：保留官方按钮动作、尺寸和其他样式。
+local withToolbarIcons(kb) = kb + {
+  toolbarMenuButtonForegroundStyle: kb.toolbarMenuButtonForegroundStyle + {
+    systemImageName: { ios: 'command', android: 'apps' },
+    highlightSystemImageName: self.systemImageName,
+  },
+  toolbarDismissButtonForegroundStyle: kb.toolbarDismissButtonForegroundStyle + {
+    systemImageName: { ios: 'keyboard.chevron.compact.down', android: 'keyboard_hide' },
+    highlightSystemImageName: self.systemImageName,
+  },
+};
+
+// 按键区统一背景；仅处理布局中的普通按键，回车完整保留。
+local layoutCells(value) =
+  if std.type(value) == 'array' then std.flattenArrays(std.map(layoutCells, value))
+  else if std.type(value) == 'object' then
+    if std.objectHas(value, 'Cell') then [value.Cell]
+    else std.flattenArrays([layoutCells(value[k]) for k in std.objectFields(value)])
+  else [];
+local unifyKeyBackgrounds(kb) =
+  local background = 'alphabeticButtonBackgroundStyle';
+  local rewrite(value) =
+    if std.type(value) == 'array' then std.map(rewrite, value)
+    else if std.type(value) == 'object' then {
+      [k]: if k == 'backgroundStyle' then background else rewrite(value[k])
+      for k in std.objectFields(value)
+    }
+    else value;
+  kb + {
+    [name]: rewrite(kb[name]) + { backgroundStyle: background }
+    for name in std.set(layoutCells(kb.keyboardLayout))
+    if std.objectHas(kb, name) && std.type(kb[name]) == 'object'
+    && std.objectHas(kb[name], 'action') && kb[name].action != 'enter'
+    && (!std.objectHas(kb[name], 'type') || kb[name].type == 'button')
+  };
+
 // ===== 最终输出 =====
 {
   'config.yaml': std.manifestYamlDoc(config, indent_array_in_object=true, quote_keys=false),
@@ -138,7 +174,7 @@ local withSecurityTerminal(kb) =
 + {
   // JSON 是 YAML 的子集，这里用 std.toString 而不是 std.manifestYamlDoc：
   // 后者在这个体量下慢到影响手机上的实时编译，产物对引擎完全等价。
-  [scheme + '/' + name + '.yaml']: std.toString(Style.prune(Style.resolve(withoutKeyShadow(withSecurityTerminal(keyboards[name])), scheme == 'dark')))
+  [scheme + '/' + name + '.yaml']: std.toString(Style.prune(Style.resolve(withoutKeyShadow(unifyKeyBackgrounds(withToolbarIcons(withSecurityTerminal(keyboards[name])))), scheme == 'dark')))
   for name in std.objectFields(keyboards)
   for scheme in ['light', 'dark']
 }
