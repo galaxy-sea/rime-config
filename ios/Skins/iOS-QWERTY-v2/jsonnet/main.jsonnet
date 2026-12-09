@@ -203,6 +203,70 @@ local withEnglishMode(kb) =
     if std.objectHas(kb, name) && std.type(kb[name]) == 'object'
   };
 
+// 下划编辑快捷键：常态展示小字，下划执行对应客户端指令。
+local withEditingSwipes(kb) =
+  local shortcuts = {
+    aButton: { label: '全选', command: '#selectText' },
+    zButton: { label: '撤销', command: '#undo' },
+    xButton: { label: '剪切', command: '#cut' },
+    cButton: { label: '复制', command: '#copy' },
+    vButton: { label: '粘贴', command: '#paste' },
+  };
+  local array(value) = if std.type(value) == 'array' then value else [value];
+  local keys = [name for name in std.set(layoutCells(kb.keyboardLayout)) if std.objectHas(shortcuts, name)];
+  kb + {
+    [name]: kb[name] + {
+      foregroundStyle: array(kb[name].foregroundStyle) + [name + 'EditingBadge'],
+      swipeDownAction: { shortcut: shortcuts[name].command },
+    }
+    for name in keys
+  } + {
+    [name + 'EditingBadge']: terminalLabel(shortcuts[name].label,
+      { light: '#8E8E93', dark: '#98989D' }, 8, 0.82)
+    for name in keys
+  };
+
+// 删除键手势：上划删除光标前，下划删除光标后；点击及连删保持原样。
+local withDeleteSwipes(kb) =
+  local array(value) = if std.type(value) == 'array' then value else [value];
+  kb + {
+    deleteBeforeBadge: terminalLabel('<|', { light: '#8E8E93', dark: '#98989D' }, 8, 0.18),
+    deleteAfterBadge: terminalLabel('|>', { light: '#8E8E93', dark: '#98989D' }, 8, 0.82),
+  } + {
+    [name]: kb[name] + {
+      foregroundStyle: array(kb[name].foregroundStyle) + ['deleteBeforeBadge', 'deleteAfterBadge'],
+      swipeUpAction: { shortcut: '#deleteTextBeforeCursor' },
+      swipeDownAction: { shortcut: '#deleteTextAfterCursor' },
+    }
+    for name in std.set(layoutCells(kb.keyboardLayout))
+    if std.objectHas(kb, name) && std.type(kb[name]) == 'object'
+    && std.objectHas(kb[name], 'action') && kb[name].action == 'backspace'
+  };
+
+// 回车换行提示：补到各状态的前景列表，避免变色／禁用状态覆盖角标。
+local withReturnBadge(kb) =
+  local characters = ['\\', 'r', '\\', 'n'];
+  local badge = ['returnSwipeBadge' + std.toString(i) for i in std.range(0, 3)];
+  local add(value) = (if std.type(value) == 'array' then value else [value]) + badge;
+  local decorate(value) =
+    if std.type(value) == 'array' then std.map(decorate, value)
+    else if std.type(value) == 'object' then {
+      [key]: if key == 'foregroundStyle' then add(value[key]) else decorate(value[key])
+      for key in std.objectFields(value)
+    }
+    else value;
+  kb + {
+    [badge[i]]: terminalLabel(characters[i], { light: '#8E8E93', dark: '#98989D' }, 8, 0.18) {
+      center: { x: 0.44 + i * 0.04, y: 0.18 },
+    }
+    for i in std.range(0, 3)
+  } + {
+    [name]: decorate(kb[name])
+    for name in std.set(layoutCells(kb.keyboardLayout))
+    if std.objectHas(kb, name) && std.type(kb[name]) == 'object'
+    && std.objectHas(kb[name], 'action') && kb[name].action == 'enter'
+  };
+
 // ===== 最终输出 =====
 {
   'config.yaml': std.manifestYamlDoc(config, indent_array_in_object=true, quote_keys=false),
@@ -210,7 +274,7 @@ local withEnglishMode(kb) =
 + {
   // JSON 是 YAML 的子集，这里用 std.toString 而不是 std.manifestYamlDoc：
   // 后者在这个体量下慢到影响手机上的实时编译，产物对引擎完全等价。
-  [scheme + '/' + name + '.yaml']: std.toString(Style.prune(Style.resolve(withoutKeyShadow(withEnglishMode(unifyKeyBackgrounds(withToolbarIcons(withSecurityTerminal(keyboards[name]))))), scheme == 'dark')))
+  [scheme + '/' + name + '.yaml']: std.toString(Style.prune(Style.resolve(withoutKeyShadow(withReturnBadge(withDeleteSwipes(withEditingSwipes(withEnglishMode(unifyKeyBackgrounds(withToolbarIcons(withSecurityTerminal(keyboards[name])))))))), scheme == 'dark')))
   for name in std.objectFields(keyboards)
   for scheme in ['light', 'dark']
 }
