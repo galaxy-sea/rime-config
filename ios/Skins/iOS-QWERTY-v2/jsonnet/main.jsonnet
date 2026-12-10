@@ -267,6 +267,13 @@ local withReturnBadge(kb) =
     && std.objectHas(kb[name], 'action') && kb[name].action == 'enter'
   };
 
+// 仅取消横向候选栏首选词底色，保留按下高亮及展开面板样式。
+local withPlainPreferredCandidate(kb) = kb + {
+  horizontalCandidateStyle: kb.horizontalCandidateStyle + {
+    preferredBackgroundColor: '#00000000',
+  },
+};
+
 // ===== 最终输出 =====
 {
   'config.yaml': std.manifestYamlDoc(config, indent_array_in_object=true, quote_keys=false),
@@ -274,7 +281,7 @@ local withReturnBadge(kb) =
 + {
   // JSON 是 YAML 的子集，这里用 std.toString 而不是 std.manifestYamlDoc：
   // 后者在这个体量下慢到影响手机上的实时编译，产物对引擎完全等价。
-  [scheme + '/' + name + '.yaml']: std.toString(Style.prune(Style.resolve(withoutKeyShadow(withReturnBadge(withDeleteSwipes(withEditingSwipes(withEnglishMode(unifyKeyBackgrounds(withToolbarIcons(withSecurityTerminal(keyboards[name])))))))), scheme == 'dark')))
+  [scheme + '/' + name + '.yaml']: std.toString(Style.prune(Style.resolve(withoutKeyShadow(withPlainPreferredCandidate(withReturnBadge(withDeleteSwipes(withEditingSwipes(withEnglishMode(unifyKeyBackgrounds(withToolbarIcons(withSecurityTerminal(keyboards[name]))))))))), scheme == 'dark')))
   for name in std.objectFields(keyboards)
   for scheme in ['light', 'dark']
 }
