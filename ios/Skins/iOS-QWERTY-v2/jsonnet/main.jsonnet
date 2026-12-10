@@ -288,6 +288,46 @@ local withPlainPreferredCandidate(kb) = kb + {
   },
 };
 
+// 普通纵向候选栏，每行最大列数。
+local expandedCandidateColumns = 6;
+// 横向候选栏展开箭头，与按钮实际区域居中对齐。
+local withCandidateArrow(kb) = kb + {
+  expandButton: kb.expandButton + {
+    size: kb.expandButton.size + { width: 44 },
+    action: { shortcut: '#candidatesBarStateToggle' },
+  },
+  // 仅保留候选区域，移除底部翻页／收起／删除操作行。
+  verticalCandidatesLayout: [
+    { VStack: { subviews: [{ Cell: 'verticalCandidates' }] } },
+    { VStack: {
+      style: 'expandedCollapseColumn',
+      subviews: [{ Cell: 'expandedCollapseButton' }, { Cell: 'expandedCollapseSpacer' }],
+    } },
+  ],
+  expandedCollapseColumn: { size: { width: 44 } },
+  expandedCollapseButton: {
+    size: { height: kb.toolbarHeight },
+    action: { shortcut: '#candidatesBarStateToggle' },
+    foregroundStyle: 'expandedCollapseForeground',
+  },
+  expandedCollapseSpacer: {},
+  expandedCollapseForeground: kb.expandButtonForegroundStyle + {
+    systemImageName: 'chevron.up',
+    highlightSystemImageName: 'chevron.up',
+    fontSize: 18,
+    fontWeight: 'medium',
+    center: { x: 0.5, y: 0.5 },
+  },
+  verticalCandidates: kb.verticalCandidates + { maxColumns: expandedCandidateColumns },
+  expandButtonForegroundStyle: kb.expandButtonForegroundStyle + {
+    systemImageName: 'chevron.down',
+    highlightSystemImageName: 'chevron.down',
+    fontSize: 18,
+    fontWeight: 'medium',
+    center: { x: 0.5, y: 0.5 },
+  },
+};
+
 // ===== 最终输出 =====
 {
   'config.yaml': std.manifestYamlDoc(config, indent_array_in_object=true, quote_keys=false),
@@ -295,7 +335,7 @@ local withPlainPreferredCandidate(kb) = kb + {
 + {
   // JSON 是 YAML 的子集，这里用 std.toString 而不是 std.manifestYamlDoc：
   // 后者在这个体量下慢到影响手机上的实时编译，产物对引擎完全等价。
-  [scheme + '/' + name + '.yaml']: std.toString(Style.prune(Style.resolve(withoutKeyShadow(withPlainPreferredCandidate(withReturnKey(withDeleteSwipes(withEditingSwipes(withEnglishMode(unifyKeyBackgrounds(withToolbarIcons(withSecurityTerminal(keyboards[name]))))))))), scheme == 'dark')))
+  [scheme + '/' + name + '.yaml']: std.toString(Style.prune(Style.resolve(withoutKeyShadow(withCandidateArrow(withPlainPreferredCandidate(withReturnKey(withDeleteSwipes(withEditingSwipes(withEnglishMode(unifyKeyBackgrounds(withToolbarIcons(withSecurityTerminal(keyboards[name])))))))))), scheme == 'dark')))
   for name in std.objectFields(keyboards)
   for scheme in ['light', 'dark']
 }
