@@ -243,8 +243,8 @@ local withDeleteSwipes(kb) =
     && std.objectHas(kb[name], 'action') && kb[name].action == 'backspace'
   };
 
-// 回车换行提示：补到各状态的前景列表，避免变色／禁用状态覆盖角标。
-local withReturnBadge(kb) =
+// 回车增强：普通底色、蓝色功能态、灰色点击限制、上划换行及顶部提示。
+local withReturnKey(kb) =
   local characters = ['\\', 'r', '\\', 'n'];
   local badge = ['returnSwipeBadge' + std.toString(i) for i in std.range(0, 3)];
   local add(value) = (if std.type(value) == 'array' then value else [value]) + badge;
@@ -261,7 +261,21 @@ local withReturnBadge(kb) =
     }
     for i in std.range(0, 3)
   } + {
-    [name]: decorate(kb[name])
+    [name]:
+      local btn = kb[name];
+      decorate(btn + {
+        backgroundStyle: 'alphabeticButtonBackgroundStyle',
+        states: [
+          if std.objectHas(state, 'when') && std.objectHas(state.when, 'returnKeyEnabled')
+             && state.when.returnKeyEnabled == false then state + {
+            disabled: false,
+            action: 'none',
+            repeatAction: null,
+            swipeUpAction: btn.swipeUpAction,
+          } else state
+          for state in (if std.objectHas(btn, 'states') then btn.states else [])
+        ],
+      })
     for name in std.set(layoutCells(kb.keyboardLayout))
     if std.objectHas(kb, name) && std.type(kb[name]) == 'object'
     && std.objectHas(kb[name], 'action') && kb[name].action == 'enter'
@@ -281,7 +295,7 @@ local withPlainPreferredCandidate(kb) = kb + {
 + {
   // JSON 是 YAML 的子集，这里用 std.toString 而不是 std.manifestYamlDoc：
   // 后者在这个体量下慢到影响手机上的实时编译，产物对引擎完全等价。
-  [scheme + '/' + name + '.yaml']: std.toString(Style.prune(Style.resolve(withoutKeyShadow(withPlainPreferredCandidate(withReturnBadge(withDeleteSwipes(withEditingSwipes(withEnglishMode(unifyKeyBackgrounds(withToolbarIcons(withSecurityTerminal(keyboards[name]))))))))), scheme == 'dark')))
+  [scheme + '/' + name + '.yaml']: std.toString(Style.prune(Style.resolve(withoutKeyShadow(withPlainPreferredCandidate(withReturnKey(withDeleteSwipes(withEditingSwipes(withEnglishMode(unifyKeyBackgrounds(withToolbarIcons(withSecurityTerminal(keyboards[name]))))))))), scheme == 'dark')))
   for name in std.objectFields(keyboards)
   for scheme in ['light', 'dark']
 }
