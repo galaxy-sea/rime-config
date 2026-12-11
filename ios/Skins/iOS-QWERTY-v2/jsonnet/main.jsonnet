@@ -328,6 +328,65 @@ local withCandidateArrow(kb) = kb + {
   },
 };
 
+// iPhone 仅替换符号内容，不改变官方布局、尺寸和分体配置。
+local withPhoneSymbols(kb, name) =
+  local replacements =
+    if std.member(['numericPortrait', 'numericLandscape'], name) then {
+      dollarButton: '¥',
+    }
+    else if std.member(['symbolicPortrait', 'symbolicLandscape'], name) then {
+      graveButton: '$',
+      periodButton: '^.^',
+    }
+    else {};
+  kb + {
+    [key]: kb[key] + { action: { symbol: replacements[key] } }
+    for key in std.objectFields(replacements)
+  } + {
+    [key + suffix]: kb[key + suffix] + { text: replacements[key] }
+    for key in std.objectFields(replacements)
+    for suffix in ['ForegroundStyle', 'HintForegroundStyle']
+    if std.objectHas(kb, key + suffix)
+  };
+
+// iPhone 符号主文字：统一居中，不按字形调整高度。
+local withPhoneSymbolPlacement(kb, name) =
+  if !std.member(['numericPortrait', 'numericLandscape', 'symbolicPortrait', 'symbolicLandscape'], name) then kb else
+  local get(o, k, d=null) = if std.type(o) == 'object' && std.objectHas(o, k) then o[k] else d;
+  kb + {
+    [key + 'ForegroundStyle']:
+      local foreground = kb[key + 'ForegroundStyle'];
+      local text = get(foreground, 'text', '');
+      foreground + {
+        insets: get(kb[get(kb[key], 'backgroundStyle', 'alphabeticButtonBackgroundStyle')], 'insets', {}),
+        center: { x: 0.5, y: 0.5 },
+        [if text == '^.^' then 'fontSize']: 16,
+      }
+    for key in std.set(layoutCells(kb.keyboardLayout))
+    if std.objectHas(kb, key + 'ForegroundStyle')
+    && get(kb[key + 'ForegroundStyle'], 'buttonStyleType') == 'text'
+    && std.type(get(kb[key], 'action')) == 'object'
+    && (get(kb[key].action, 'character') != null || get(kb[key].action, 'symbol') != null)
+  };
+
+// iPhone 两页第三行各去掉一个字符键，剩余六键平分原有 70% 宽度。
+local withSixSymbolKeys(kb, name) =
+  local numeric = std.member(['numericPortrait', 'numericLandscape'], name);
+  local symbolic = std.member(['symbolicPortrait', 'symbolicLandscape'], name);
+  if !numeric && !symbolic then kb else
+  local removed = if numeric then ['hashButton', 'hashSplitButton'] else ['rightSingleQuoteButton'];
+  local remaining = if numeric then ['chinesePeriodButton', 'chineseCommaButton', 'ideographicCommaButton', 'questionMarkEnButton', 'exclamationMarkButton', 'periodButton']
+    else ['ellipsisButton', 'commaButton', 'periodButton', 'questionMarkEnButton', 'exclamationMarkButton', 'leftSingleQuoteButton'];
+  local clean(value) =
+    if std.type(value) == 'array' then [clean(v) for v in value
+      if !(std.type(v) == 'object' && std.objectHas(v, 'Cell') && std.member(removed, v.Cell))]
+    else if std.type(value) == 'object' then { [k]: clean(value[k]) for k in std.objectFields(value) }
+    else value;
+  kb + { keyboardLayout: clean(kb.keyboardLayout) } + {
+    [key]: kb[key] + { size: kb[key].size + { width: '7/60' } }
+    for key in remaining
+  };
+
 // ===== 最终输出 =====
 {
   'config.yaml': std.manifestYamlDoc(config, indent_array_in_object=true, quote_keys=false),
@@ -335,7 +394,7 @@ local withCandidateArrow(kb) = kb + {
 + {
   // JSON 是 YAML 的子集，这里用 std.toString 而不是 std.manifestYamlDoc：
   // 后者在这个体量下慢到影响手机上的实时编译，产物对引擎完全等价。
-  [scheme + '/' + name + '.yaml']: std.toString(Style.prune(Style.resolve(withoutKeyShadow(withCandidateArrow(withPlainPreferredCandidate(withReturnKey(withDeleteSwipes(withEditingSwipes(withEnglishMode(unifyKeyBackgrounds(withToolbarIcons(withSecurityTerminal(keyboards[name])))))))))), scheme == 'dark')))
+  [scheme + '/' + name + '.yaml']: std.toString(Style.prune(Style.resolve(withoutKeyShadow(withCandidateArrow(withPlainPreferredCandidate(withReturnKey(withDeleteSwipes(withEditingSwipes(withEnglishMode(unifyKeyBackgrounds(withToolbarIcons(withSecurityTerminal(withPhoneSymbolPlacement(withSixSymbolKeys(withPhoneSymbols(keyboards[name], name), name), name))))))))))), scheme == 'dark')))
   for name in std.objectFields(keyboards)
   for scheme in ['light', 'dark']
 }
