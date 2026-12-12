@@ -18,8 +18,6 @@ columns:
 #### 大小写转换
 
 ### 启用的
-Type-C	typec	102
-YouTube	youtube	102
 
 #### 大小写转换
 ABAC	abac	105
@@ -37,6 +35,7 @@ CAP	cap	102
 CAS	cas	102
 CDC	cdc	102
 CDN	cdn	102
+CentOS	centos	101
 ChatGPT	chatgpt	102
 CI/CD	cicd	100
 CLI	cli	102
@@ -62,6 +61,8 @@ DOM	dom	102
 DoS	dos	102
 DQL	dql	102
 FaaS	faas	105
+FaceTime	facetime	102
+FaceTime	ft	102
 FTP	ftp	102
 GC	gc	102
 Git	git	102
@@ -79,6 +80,7 @@ HuaWei	huawei	102
 I/O	io	102
 IaaS	iaas	105
 IAM	iam	102
+iCloud	icloud	102
 IDE	ide	102
 IDEs	ides	102
 IoC	ioc	102
@@ -176,6 +178,7 @@ TLS	tls	102
 TODO	todo	105
 Tomcat	tomcat	115
 TTL	ttl	102
+Type-C	typec	102
 UDP	udp	102
 UID	uid	102
 Unicode	unicode	115
@@ -192,6 +195,7 @@ Vue	vue	102
 WAF	waf	102
 WAR	war	102
 WEB	web	102
+Wi-Fi	wifi	105
 Windows	win	102
 XHR	xhr	102
 XML	xml	102
@@ -199,6 +203,7 @@ XSS	xss	102
 YAGNI	yagni	115
 YAML	yaml	105
 YML	yml	105
+YouTube	youtube	102
 ZGC	zgc	102
 
 #### 中文转换英文
@@ -276,21 +281,4 @@ WebSocket	ws	101
 Zookeeper	zk	101
 
 ### 未启用的
-# centos	centos	101
-# cname	cname	101
-# dang	dang	101
-# deoloy	deoloy	101
-# fanaizi	fanaizi	101
-# fastjson	fastjson	101
-# lcient	lcient	101
-# ning	ning	101
-# nmap	nmap	101
-# okok	okok	101
-# qiniu	qiniu	101
-# qwer	qwer	101
-# sidi	sidi	101
-# sidipse	sidipse	101
-# soso	soso	101
-# spile	spile	101
-# sqlit	sqlit	101
-# vbus	vbus	101
+

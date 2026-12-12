@@ -20,8 +20,8 @@ schemaVersion: 2
 symbolic:
   pad:
     floating: "symbolicPortrait"
-    landscape: "iPadPinyinLandscape"
-    portrait: "iPadPinyinPortrait"
+    landscape: "iPadSymbolicLandscape"
+    portrait: "iPadSymbolicPortrait"
   phone:
     landscape: "symbolicLandscape"
     portrait: "symbolicPortrait"

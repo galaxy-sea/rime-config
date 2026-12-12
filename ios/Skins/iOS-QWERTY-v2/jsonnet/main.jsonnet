@@ -23,6 +23,8 @@ local keyboards = {
   iPadPinyinLandscape: iPadPinyin.new(isPortrait=false),
   iPadNumericPortrait: iPadNumeric.new(isPortrait=true),
   iPadNumericLandscape: iPadNumeric.new(isPortrait=false),
+  iPadSymbolicPortrait: iPadNumeric.new(isPortrait=true),
+  iPadSymbolicLandscape: iPadNumeric.new(isPortrait=false),
 };
 
 // 哪种键盘、哪种设备与方向读哪个文件。
@@ -54,8 +56,8 @@ local config = {
   symbolic: {
     phone: { portrait: 'symbolicPortrait', landscape: 'symbolicLandscape' },
     pad: {
-      portrait: 'iPadPinyinPortrait',
-      landscape: 'iPadPinyinLandscape',
+      portrait: 'iPadSymbolicPortrait',
+      landscape: 'iPadSymbolicLandscape',
       floating: 'symbolicPortrait',
     },
   },
@@ -387,6 +389,122 @@ local withSixSymbolKeys(kb, name) =
     for key in remaining
   };
 
+// iPad mini 6 四行布局；仅在入口重组，公共组件保持官方版本。
+local withMiniPad(kb, name) =
+  if !std.startsWith(name, 'iPad') then kb else
+  local pinyin = std.startsWith(name, 'iPadPinyin');
+  local symbolic = std.startsWith(name, 'iPadSymbolic');
+  local portrait = std.endsWith(name, 'Portrait');
+  local get(o, k, d=null) = if std.type(o) == 'object' && std.objectHas(o, k) then o[k] else d;
+  local clean(value) = if std.type(value) == 'object' then {
+    [k]: clean(value[k]) for k in std.objectFields(value) if k != 'split' && k != 'bounds'
+  } else if std.type(value) == 'array' then std.map(clean, value) else value;
+  local base = clean(kb);
+  local width(n) = { size: { width: std.toString(n) + '/11' } };
+  local chars = if pinyin then [std.stringChars('qwertyuiop'), std.stringChars('asdfghjkl'), std.stringChars('zxcvbnm') + ['，', '。']]
+    else if symbolic then [
+      ['^', '_', '｜', '\\', '<', '>', '{', '}', ',', '.'],
+      ['&', '$', '€', '*', '【', '】', '「', '」', '•'],
+      ['^.^', '—', '+', '=', '·', '《', '》', '！', '？'],
+    ] else [
+      ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
+      ['@', '#', '¥', '/', '（', '）', '“', '”', '‘'],
+      ['%', '-', '～', '…', '、', '；', '：', '，', '。'],
+    ];
+  local key(r, c) = if pinyin && r < 2 then chars[r][c] + 'Button'
+    else if pinyin && r == 2 && c < 7 then chars[r][c] + 'Button'
+    else 'miniPadKey' + std.toString(r) + '_' + std.toString(c);
+  local names(r) = [key(r, c) for c in std.range(0, std.length(chars[r]) - 1)];
+  local row(keys) = { HStack: { subviews: [{ Cell: k } for k in keys] } };
+  local toggle = if pinyin then 'numeric' else 'pinyin';
+  local page = if symbolic then 'numeric' else 'symbolic';
+  base + {
+    keyboardHeight: if portrait then 256 else 344,
+    keyboardLayout: [
+      row(names(0) + ['backspaceButton']),
+      row(['miniPadHomeSpacer'] + names(1) + ['enterButton']),
+      row(['miniPadLeftButton'] + names(2) + ['miniPadRightButton']),
+      row(['otherKeyboardButton', 'miniPadBottomLeft', 'spaceButton', 'miniPadBottomRight', 'dismissButton']),
+    ],
+    miniPadHomeSpacer: width(0.4) { backgroundStyle: 'miniPadBlank' },
+    miniPadBlank: { buttonStyleType: 'geometry', normalColor: '#00000000' },
+    backspaceButton: base.backspaceButton + width(1),
+    enterButton: base.enterButton + width(1.6),
+    otherKeyboardButton: base.otherKeyboardButton + width(1),
+    dismissButton: base.dismissButton + width(1.6),
+    spaceButton: { [k]: base.spaceButton[k] for k in std.objectFields(base.spaceButton) if k != 'size' },
+    miniPadLeftButton: width(1) {
+      action: if pinyin then 'shift' else { keyboardType: page },
+      backgroundStyle: 'systemButtonBackgroundStyle', foregroundStyle: 'miniPadPageForeground',
+    },
+    miniPadRightButton: self.miniPadLeftButton,
+    miniPadPageForeground: terminalLabel(if pinyin then '中' else if symbolic then '123' else '#+=', terminalColors.systemButtonForegroundColor, 16),
+    miniPadBottomLeft: width(1) {
+      action: { keyboardType: toggle },
+      backgroundStyle: 'systemButtonBackgroundStyle', foregroundStyle: 'miniPadBottomForeground',
+    },
+    miniPadBottomRight: self.miniPadBottomLeft + width(1.4),
+    miniPadBottomForeground: terminalLabel(if pinyin then '123' else '拼音', terminalColors.systemButtonForegroundColor, 16),
+  } + {
+    [key(r, c)]:
+      local text = chars[r][c];
+      local letter = pinyin && (r < 2 || c < 7);
+      (if letter then base[key(r, c)] else {
+        action: { symbol: text }, backgroundStyle: 'alphabeticButtonBackgroundStyle',
+        foregroundStyle: key(r, c) + 'Foreground',
+      }) + width(1) + (
+        if !symbolic && r == 2 && c >= 7 then {
+          swipeUpAction: { symbol: if c == 7 then '！' else '？' },
+          foregroundStyle: [key(r, c) + 'Upper', key(r, c) + 'Lower'],
+        } else {}
+      )
+    for r in std.range(0, 2) for c in std.range(0, std.length(chars[r]) - 1)
+  } + {
+    [key(r, c) + 'Foreground']: terminalLabel(chars[r][c], terminalColors.standardButtonForegroundColor,
+      if chars[r][c] == '^.^' then 16 else 22.5)
+    for r in std.range(0, 2) for c in std.range(0, std.length(chars[r]) - 1)
+  } + {
+    [key(2, c) + suffix]: terminalLabel(
+      if suffix == 'Upper' then (if c == 7 then '！' else '？') else chars[2][c],
+      terminalColors.standardButtonForegroundColor, 14, if suffix == 'Upper' then 0.3 else 0.65)
+    for c in [7, 8] for suffix in ['Upper', 'Lower'] if !symbolic
+  };
+
+// 分体覆盖与四行宽度一致；普通态中缝和右半空格均为零宽。
+local withMiniPadSplit(kb, name) =
+  if !std.startsWith(name, 'iPad') then kb else
+  local rows = kb.keyboardLayout;
+  local fraction(width) = local parts = std.split(width, '/'); std.parseJson(parts[0]) / std.parseJson(parts[1]);
+  local info = [
+    local names = [v.Cell for v in rows[i].HStack.subviews];
+    local fixed = std.foldl(function(sum, k) sum + (if std.objectHas(kb[k], 'size') then fraction(kb[k].size.width) else 0), names, 0);
+    {
+      names: names,
+      widths: { [k]: if k == 'spaceButton' then 1 - fixed else fraction(kb[k].size.width) for k in names },
+      gap: 'miniPadSplitGap' + std.toString(i),
+    }
+    for i in std.range(0, 3)
+  ];
+  kb + {
+    keyboardLayout: [
+      local names = info[i].names;
+      local cut = if i == 3 then 3 else std.floor(std.length(names) / 2);
+      { HStack: { subviews:
+        [{ Cell: k } for k in names[:cut]] + [{ Cell: info[i].gap }]
+        + (if i == 3 then [{ Cell: 'miniPadRightSpace' }] else [])
+        + [{ Cell: k } for k in names[cut:]],
+      } }
+      for i in std.range(0, 3)
+    ],
+    miniPadRightSpace: kb.spaceButton + { size: { width: '0/1' }, split: { size: { width: { percentage: info[3].widths.spaceButton * 11 / 32 } } } },
+  } + {
+    [r.gap]: { size: { width: '0/1' }, backgroundStyle: 'miniPadBlank', split: { size: { width: '5/16' } } }
+    for r in info
+  } + {
+    [k]: kb[k] + { split: { size: { width: { percentage: r.widths[k] * 11 / 16 * (if k == 'spaceButton' then 0.5 else 1) } } } }
+    for r in info for k in r.names
+  };
+
 // ===== 最终输出 =====
 {
   'config.yaml': std.manifestYamlDoc(config, indent_array_in_object=true, quote_keys=false),
@@ -394,7 +512,7 @@ local withSixSymbolKeys(kb, name) =
 + {
   // JSON 是 YAML 的子集，这里用 std.toString 而不是 std.manifestYamlDoc：
   // 后者在这个体量下慢到影响手机上的实时编译，产物对引擎完全等价。
-  [scheme + '/' + name + '.yaml']: std.toString(Style.prune(Style.resolve(withoutKeyShadow(withCandidateArrow(withPlainPreferredCandidate(withReturnKey(withDeleteSwipes(withEditingSwipes(withEnglishMode(unifyKeyBackgrounds(withToolbarIcons(withSecurityTerminal(withPhoneSymbolPlacement(withSixSymbolKeys(withPhoneSymbols(keyboards[name], name), name), name))))))))))), scheme == 'dark')))
+  [scheme + '/' + name + '.yaml']: std.toString(Style.prune(Style.resolve(withoutKeyShadow(withCandidateArrow(withPlainPreferredCandidate(withReturnKey(withDeleteSwipes(withEditingSwipes(withEnglishMode(unifyKeyBackgrounds(withToolbarIcons(withSecurityTerminal(withPhoneSymbolPlacement(withSixSymbolKeys(withPhoneSymbols(withMiniPadSplit(withMiniPad(keyboards[name], name), name), name), name), name))))))))))), scheme == 'dark')))
   for name in std.objectFields(keyboards)
   for scheme in ['light', 'dark']
 }
