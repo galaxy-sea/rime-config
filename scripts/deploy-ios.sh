@@ -95,7 +95,7 @@ done
 bash "$ROOT/scripts/lib/phrase-crypt.sh" > /dev/null
 
 # 与 mac 部署共用词库整理；归类失败时停止编译和上传。
-bash "$ROOT/scripts/lib/organize-english.sh"
+bash "$ROOT/scripts/classify-english.sh"
 
 # 确认目标设备后再编译；失败时停止同步。
 if [[ "${SKIP_BUILD:-0}" != "1" ]]; then

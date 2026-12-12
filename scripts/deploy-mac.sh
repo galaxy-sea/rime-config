@@ -48,7 +48,7 @@ done
 
 command -v python3 >/dev/null 2>&1 || { echo "缺少 python3" >&2; exit 1; }
 # 先检查并整理词库，通过后才显示主题选择菜单。
-bash "$ROOT/scripts/lib/organize-english.sh"
+bash "$ROOT/scripts/classify-english.sh"
 
 THEMES=()
 for css in "$ROOT"/mac/*/style.css; do

@@ -11,16 +11,32 @@ columns:
   - weight
 ...
 # 确认后删除行首的 # 和空格，再部署；注释状态不会进入候选。
-# 启用的102权重会覆盖101权重
+# 新采集默认 101；
+# 103 是中文转换专用
 
 ### 冲突的
 
-#### 大小写转换
-
 ### 启用的
 
+#### 待分类
+Author	zuoze	103
+condition	tiaojian	103
+Contribution	gongxian	103
+DOM树	domsu	103
+driver	qudon	103
+entity	sitilei	103
+Feature	texin	103
+Field	ziduan	103
+interface	jiekou	103
+merge	hebin	103
+method	fanfa	103
+native	bendi	103
+Oracle	jiaguwen	103
+plugin	cajian	103
+Tampermonkey	youhou	103
+Ubuntu	wubantu	103
+
 #### 大小写转换
-ESP	esp	105
 ABAC	abac	105
 ACID	acid	105
 ACK	ack	102
@@ -32,6 +48,7 @@ API	api	102
 BIO	bio	102
 BOM	bom	102
 BTree	btree	115
+C/C++	cc	101
 CAP	cap	102
 CAS	cas	102
 CDC	cdc	102
@@ -61,9 +78,9 @@ Docker	docker	102
 DOM	dom	102
 DoS	dos	102
 DQL	dql	102
+ESP	esp	105
 FaaS	faas	105
 FaceTime	facetime	102
-FaceTime	ft	102
 FTP	ftp	102
 GC	gc	102
 Git	git	102
@@ -71,7 +88,6 @@ GitHub	github	102
 GPIO	gpio	102
 GPU	gpu	102
 Gradle	gradle	115
-GraphQL	gql	115
 gRPC	grpc	105
 GUI	gui	102
 HTML	html	105
@@ -143,7 +159,6 @@ PaaS	paas	105
 PKI	pki	102
 POJO	pojo	105
 POM	pom	102
-PostgreSQL	pgsql	115
 PR	pr	105
 Raft	raft	105
 RAM	ram	102
@@ -151,7 +166,6 @@ RBAC	rbac	105
 RDBMS	rdbms	115
 Redis	redis	115
 REST	rest	105
-RESTful	restf	115
 ROM	rom	102
 RPC	rpc	102
 RSA	rsa	102
@@ -196,7 +210,6 @@ WAF	waf	102
 WAR	war	102
 WEB	web	102
 Wi-Fi	wifi	105
-Windows	win	102
 XHR	xhr	102
 XML	xml	102
 XSS	xss	102
@@ -206,26 +219,7 @@ YML	yml	105
 YouTube	youtube	102
 ZGC	zgc	102
 
-#### 中文转换英文
-Author	zuoze	101
-condition	tiaojian	101
-Contribution	gongxian	101
-DOM树	domsu	101
-driver	qudon	101
-entity	sitilei	101
-Feature	texin	101
-Field	ziduan	101
-interface	jiekou	101
-merge	hebin	101
-method	fanfa	101
-native	bendi	101
-Oracle	jiaguwen	101
-plugin	cajian	101
-Tampermonkey	youhou	101
-Ubuntu	wubantu	101
-
 #### 快捷短语
-Maven	mvn	102
 Android Studio	as	101
 AngularJS	ajs	101
 Apache APISIX	aa	101
@@ -233,7 +227,6 @@ Apache Dubbo	ad	101
 Apache RocketMQ	ar	101
 Apache Seata	as	101
 Apache SkyWalking	as	101
-C/C++	cc	101
 cloudflare	cf	101
 Code Review	cr	101
 CompletableFuture	cf	101
@@ -241,6 +234,8 @@ DataGrip	dg	101
 Dromara mica MQTT	dmm	101
 Dromara mica MQTT	mqtt	101
 Elasticsearch	es	101
+FaceTime	ft	102
+GraphQL	gql	115
 Hibernate	hib	101
 IntelliJ IDEA	ii	101
 JavaScript	js	101
@@ -250,13 +245,16 @@ Kubernetes	kbs	101
 LoadBalancer	lb	101
 MacBook Pro	mbp	101
 Markdown	md	101
+Maven	mvn	102
 MongoDB	mdb	101
 MyBatis	mb	101
 MyBatis Plus	mbp	101
 OceanBase	ob	101
 OpenFeign	of	101
 OpenRestry	or	101
+PostgreSQL	pgsql	115
 ReactJS	rjs	101
+RESTful	restf	115
 Spring Boot	sb	101
 Spring Cloud	sc	101
 Spring Cloud Alibaba	sca	101
@@ -279,7 +277,7 @@ TypeScript	ts	101
 Vue.js	vjs	101
 Vue.js	vue	101
 WebSocket	ws	101
+Windows	win	102
 ZooKeeper	zk	101
 
 ### 未启用的
-

@@ -44,6 +44,7 @@ else
 fi
 
 bash "$ROOT/scripts/lib/phrase-crypt.sh" > /dev/null
+bash "$ROOT/scripts/classify-english.sh"
 if [[ "${SKIP_BUILD:-0}" != 1 ]]; then
     bash "$ROOT/scripts/lib/compile-ios.sh"
 fi

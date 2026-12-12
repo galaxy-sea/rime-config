@@ -25,7 +25,21 @@ def load_standard_words(path):
     return words
 
 
-def organize(source, standard_words=None):
+def classify_entry(word, code):
+    """保守推断；语义编码不猜测，留待人工确认。"""
+    spelling = re.sub(r'[^a-z0-9]', '', word.lower())
+    code = code.lower()
+    if spelling and spelling == code:
+        return '#### 大小写转换'
+    # 简写编码必须是自然拼写的子序列；其他映射可能是中文拼音或自定义别名。
+    if re.fullmatch(r'[a-z0-9]+', code) and spelling and len(code) < len(spelling):
+        letters = iter(spelling)
+        if all(any(letter == char for letter in letters) for char in code):
+            return '#### 快捷短语'
+    return '#### 待分类'
+
+
+def organize(source, standard_words=None, classify=False):
     lines = source.splitlines(keepends=True)
     boundary = next((i for i, line in enumerate(lines)
                      if line.strip() == '...'), None)
@@ -90,7 +104,8 @@ def organize(source, standard_words=None):
         if (not enabled and standard_words and word.lower() in standard_words
                 and code.lower() == word.lower()):
             continue
-        record = (enabled, word, code, weight, category)
+        record_category = classify_entry(word, code) if classify and category is None else category
+        record = (enabled, word, code, weight, record_category)
         variants = groups.setdefault(word.lower(), {})
         identity = (word.lower(), code)
         previous = variants.get(identity)
@@ -123,7 +138,11 @@ def organize(source, standard_words=None):
         for record in records:
             if record[4] not in categories[index]:
                 categories[index].append(record[4])
-        for label in categories[index]:
+        # 待分类优先，其他手工分类保持原顺序。
+        labels = categories[index]
+        if '#### 待分类' in labels:
+            labels = ['#### 待分类'] + [label for label in labels if label != '#### 待分类']
+        for label in labels:
             if label is not None:
                 output += '\n' + label + '\n'
             for note in dict.fromkeys(notes.get((index, label), [])):
@@ -146,6 +165,9 @@ def require_no_conflicts(result, path):
 
 
 def main():
+    classify = '--classify' in sys.argv
+    if classify:
+        sys.argv.remove('--classify')
     path = Path(sys.argv[1]).resolve(strict=True)
     original = path.read_bytes()
     standard_path = (Path(sys.argv[3]).expanduser() if len(sys.argv) > 3
@@ -155,7 +177,7 @@ def main():
     except (OSError, ValueError, UnicodeError) as error:
         print(f'标准英文词库不可用，跳过标准词对比：{error}', file=sys.stderr)
         standard_words = set()
-    result = organize(original.decode('utf-8'), standard_words).encode('utf-8')
+    result = organize(original.decode('utf-8'), standard_words, classify=classify).encode('utf-8')
     if result == original:
         require_no_conflicts(result.decode('utf-8'), path)
         print('归类完成：内容没有变化。')
