@@ -20,6 +20,7 @@ columns:
 ### 启用的
 
 #### 大小写转换
+ESP	esp	105
 ABAC	abac	105
 ACID	acid	105
 ACK	ack	102
@@ -115,7 +116,6 @@ LSM	lsm	102
 Lua	lua	102
 MAC	mac	102
 Maven	maven	102
-Maven	mvn	102
 MFA	mfa	102
 MQTT	mqtt	102
 MTU	mtu	102
@@ -225,6 +225,7 @@ Tampermonkey	youhou	101
 Ubuntu	wubantu	101
 
 #### 快捷短语
+Maven	mvn	102
 Android Studio	as	101
 AngularJS	ajs	101
 Apache APISIX	aa	101
@@ -278,7 +279,7 @@ TypeScript	ts	101
 Vue.js	vjs	101
 Vue.js	vue	101
 WebSocket	ws	101
-Zookeeper	zk	101
+ZooKeeper	zk	101
 
 ### 未启用的
 
