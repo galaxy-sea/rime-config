@@ -184,7 +184,7 @@ SSE	sse	102
 SSH	ssh	102
 SSL	ssl	102
 SSRF	ssrf	105
-TCL	tcl	102
+Tcl	tcl	102
 TCP	tcp	102
 TCP/IP	tcpip	115
 TDD	tdd	102
@@ -227,7 +227,7 @@ Apache Dubbo	ad	101
 Apache RocketMQ	ar	101
 Apache Seata	as	101
 Apache SkyWalking	as	101
-cloudflare	cf	101
+Cloudflare	cf	101
 Code Review	cr	101
 CompletableFuture	cf	101
 DataGrip	dg	101
@@ -251,7 +251,7 @@ MyBatis	mb	101
 MyBatis Plus	mbp	101
 OceanBase	ob	101
 OpenFeign	of	101
-OpenRestry	or	101
+OpenResty	or	101
 PostgreSQL	pgsql	115
 ReactJS	rjs	101
 RESTful	restf	115
@@ -272,7 +272,7 @@ Spring WebFlux	sw	101
 Spring WebMVC	sw	101
 TDengine	td	101
 ThinkPad	tp	101
-ThreadLoad	th	101
+ThreadLocal	th	101
 TypeScript	ts	101
 Vue.js	vjs	101
 Vue.js	vue	101
