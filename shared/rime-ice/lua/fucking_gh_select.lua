@@ -49,6 +49,11 @@ local function find_boundary(raw, start, finish)
 
   local boundary = pos - 1
   if boundary > start and boundary < finish then
+    -- 兼容旧输入习惯：音节交界处输入 gg 时，当前候选消耗前一个 g，
+    -- 后一个 g 留给下一音节。仅调整选词范围，不改写原始编码。
+    if raw:sub(pos + 1, pos + 1) == "g" then
+      boundary = boundary + 1
+    end
     return boundary
   end
 
