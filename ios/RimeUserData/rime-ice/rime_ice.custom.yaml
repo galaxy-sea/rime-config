@@ -1,5 +1,41 @@
 # iOS 雾凇拼音个性化补丁，继承官方组件并追加自定义功能。
 patch:
+  # 禁用官方状态开关的快捷键，不影响自定义中／en 按钮。
+  "engine/processors/@before 0": lua_processor@*disable_option_shortcuts
+  "ascii_composer/switch_key":
+    Shift_L: noop
+    Shift_R: noop
+    Control_L: noop
+    Control_R: noop
+    Caps_Lock: noop
+  "ascii_composer/good_old_caps_lock": false
+
+  # 隐藏官方状态开关，并在方案初始化时重置为常规中文输入。
+  # 不提供 states 标签；保留名称和 reset，避免恢复上次的繁体、Emoji 等状态。
+  "switches":
+    - name: ascii_mode
+      reset: 0
+    - name: ascii_punct
+      reset: 0
+    - name: traditionalization
+      reset: 0
+    - name: emoji
+      reset: 0
+    - name: full_shape
+      reset: 0
+    - name: search_single_char
+      reset: 0
+    - name: programmer_english
+      reset: 0
+      states: ["中", "en"]
+    - name: programmer_english_locked
+      reset: 0
+      states: ["临时英文", "常驻英文"]
+    - name: programmer_english_tap
+      reset: 0
+    - name: programmer_english_exit
+      reset: 0
+
   # 关闭不使用的特殊输入入口；保留官方处理器／翻译器列表。
   "recognizer/patterns/radical_lookup": "^$"
   "radical_lookup/prefix": "^$"
@@ -51,21 +87,10 @@ patch:
     __include: fuzzy:/algebra
 
   # 独立 Esc 处理器置前，保留官方处理器。
-  "engine/processors/@before 0": lua_processor@*clear_composition
+  "engine/processors/@before 1": lua_processor@*clear_composition
 
   # 独立英文候选与点击时序；V2 皮肤通过 states 读取模式。
-  "switches/+":
-    - name: programmer_english
-      reset: 0
-      states: ["中", "en"]
-    - name: programmer_english_locked
-      reset: 0
-      states: ["临时英文", "常驻英文"]
-    - name: programmer_english_tap
-      reset: 0
-    - name: programmer_english_exit
-      reset: 0
-  "engine/processors/@before 1": lua_processor@*programmer_english*processor
+  "engine/processors/@before 2": lua_processor@*programmer_english*processor
   "engine/segmentors/@before 0": lua_segmentor@*programmer_english*segmentor
   "engine/translators/@before 0": lua_translator@*programmer_english*translator
   "engine/filters/+":
