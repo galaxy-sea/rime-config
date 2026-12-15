@@ -261,9 +261,11 @@ Spring Cloud Alibaba	sca	101
 Spring Cloud Commons	scc	101
 Spring Cloud Discovery	scd	101
 Spring Cloud Gateway	scg	101
+Spring Cloud Huawei	sch	101
 Spring Cloud LoadBalancer	scl	101
 Spring Cloud Netflix	scn	101
 Spring Cloud OpenFeign	sco	101
+Spring Cloud Tencent	sct	101
 Spring Data	sd	101
 Spring Framework	sf	101
 Spring Integration	si	101
